@@ -53,7 +53,7 @@ if __name__ == "__main__":
     problems = list(df['problem'])
     risky = []
     for value in extra_nfkc:
-        # 你来写：组里只要有一条原题（problems[i]）含 '²' 或 '₂'，就把这组 append 进 risky
+        # 组里只要有一条原题（problems[i]）含 '²' 或 '₂'，就把这组 append 进 risky
         for i in value:
             if '²' in problems[i] or '₂' in problems[i]:
                 risky.append(value)
