@@ -2,13 +2,21 @@ import unicodedata
 import pandas as pd
 
 trans_table = str.maketrans({"。": ".", "“":'"',"”":'"'})
-def normalize(text):
-    """把题目文本规范化，用于精确去重。"""
-    text_one = unicodedata.normalize("NFKC", text)
-    text_two = text_one.translate(trans_table)
-    tokens = text_two.lower().split()
-    text = ''.join(tokens)
-    return text
+def normalize(text, nfkc=True, space='remove'):
+    """
+    nfkc：是否先做 NFKC。
+    space：'remove' 去掉所有空白；'collapse' 连续空白合并成一个空格（首尾的空白去掉）。
+    """
+    if nfkc:
+        text = unicodedata.normalize("NFKC", text)
+    text = text.translate(trans_table)
+    tokens = text.lower().split()
+    if space == 'remove':
+        return ''.join(tokens)
+    else:
+        return ' '.join(tokens)
+        
+    
 
 def group_exact(norm_texts):
     """
@@ -32,6 +40,10 @@ def test_normalize():
     assert normalize("") == ""
     assert normalize("求x。") == normalize("求x.")
     assert normalize("“x”") == normalize('"x"')
+    assert normalize("Find  x . ", space='collapse') == "find x ."
+    assert normalize("Find  x . ") == "findx."
+    assert normalize("x²") == normalize("x2")
+    assert normalize("x²", nfkc=False) != normalize("x2", nfkc=False)
     print("all tests passed")
 
 
