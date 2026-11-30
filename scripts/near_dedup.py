@@ -1,3 +1,6 @@
+import hashlib
+import random
+
 def shingles(tokens, n):
     """
     输入：tokens 是一个列表（按词切用 text.split()，按字符切用 list(text)）；n 是片段长度。
@@ -21,6 +24,54 @@ def jaccard(a, b):
     return len(same)/len(all_ab)
 
 
+# ---------- 第 2 步：MinHash 签名 ----------
+# 下面 base_hash、make_params 是工具代码（Claude 给）；minhash_signature、estimate_jaccard 你来写
+
+P = (1 << 61) - 1   # 一个很大的质数，打分结果对它取余
+
+
+def base_hash(sh):
+    """把一个 shingle（tuple）变成一个固定的 32 位整数（和 datasketch 默认一样用 sha1 取 32 位）。同一个 shingle 每次运行结果都一样。"""
+    return int.from_bytes(hashlib.sha1(repr(sh).encode('utf-8')).digest()[:4], 'little')
+
+
+def make_params(k, seed=0):
+    """
+    生成 k 组随机参数 (a, b)。每组就是一种打分规则：score = (a * base_hash(sh) + b) % P。
+    seed 固定，规则就固定（和 11-29 抽样时的 random.seed(0) 一个道理）。
+    """
+    rng = random.Random(seed)
+    return [(rng.randrange(1, P), rng.randrange(0, P)) for _ in range(k)]
+
+
+def minhash_signature(shingle_set, params):
+    """
+    输入：一道题的 shingle 集合；params 是 make_params 给的 k 组 (a, b)。
+    输出：长度 k 的列表。第 i 位 = 用第 i 组 (a, b) 给集合里每个 shingle 打分，取最低分。
+    打分：score = (a * base_hash(sh) + b) % P
+    """
+    res = []
+    hash_value = [base_hash(shingle) for shingle in shingle_set]
+    for a, b in params:
+        scores = []
+        for value in hash_value:
+            score = (a * value + b) % P
+            scores.append(score)
+        res.append(min(scores))
+    return res
+
+
+def estimate_jaccard(sig_a, sig_b):
+    """
+    输入：两个等长的签名。输出：相等的位数 / 总位数。
+    """
+    same_num = 0
+    for x, y in zip(sig_a, sig_b):
+        if x == y:
+            same_num+=1
+    return same_num/len(sig_a)
+
+
 if __name__ == "__main__":
     A = 'find the sum of x'.split()
     B = 'find the sum of y'.split()
@@ -34,3 +85,18 @@ if __name__ == "__main__":
     assert shingles(['hi'], 2) == {('hi',)}
     assert len(shingles(list('abcd'), 3)) == 2   # 'abc'、'bcd'
     print('all passed')
+
+    # ---------- 第 2 步的测试 ----------
+    assert minhash_signature({('x',), ('y',)}, [(1, 0)]) == [min(base_hash(('x',)), base_hash(('y',)))]
+    assert estimate_jaccard([1, 2, 2, 1], [1, 4, 2, 2]) == 0.5   # 11-30 手算的例子
+    params = make_params(128)
+    sig_C = minhash_signature(shingles(C, 2), params)
+    sig_D = minhash_signature(shingles(D, 2), params)
+    assert len(sig_C) == 128
+    assert estimate_jaccard(sig_C, sig_C) == 1.0
+    est = estimate_jaccard(sig_C, sig_D)
+    print('5 / 6 个红球：真实 J =', round(7 / 11, 3), ' 估计 =', round(est, 3))
+    assert abs(est - 7 / 11) < 0.15
+    sig_E = minhash_signature(shingles('completely different words appear in this sentence'.split(), 2), params)
+    assert estimate_jaccard(sig_C, sig_E) < 0.1
+    print('step 2 passed')
