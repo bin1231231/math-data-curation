@@ -71,6 +71,22 @@ def estimate_jaccard(sig_a, sig_b):
             same_num+=1
     return same_num/len(sig_a)
 
+def keep_first_near(n, pairs, t):
+    """
+    输入：n 道题（编号 0 到 n-1）；pairs 是 (i, j, J) 的列表，i < j，J 是真实 Jaccard；t 是阈值。
+    规则：从前往后看每道题 j，如果前面有一道「留下了的」题 i，和它 J >= t，就删掉 j；否则留下 j。
+    输出：长度 n 的列表，第 j 个是 True 表示删掉。
+    """
+    res = [False] * n
+    pairs = sorted(pairs,key=lambda x:x[0])
+    for pair in pairs:
+        i = pair[0]
+        j = pair[1]
+        J = pair[-1]
+        if J >= t:
+            if not res[i]:
+                res[j] = True
+    return res
 
 if __name__ == "__main__":
     A = 'find the sum of x'.split()
@@ -100,3 +116,12 @@ if __name__ == "__main__":
     sig_E = minhash_signature(shingles('completely different words appear in this sentence'.split(), 2), params)
     assert estimate_jaccard(sig_C, sig_E) < 0.1
     print('step 2 passed')
+    # ---------- 第 3 步：删哪道 ----------
+    chain = [(0, 1, 0.9), (1, 2, 0.9), (0, 2, 0.8)]          # A、B、C 那个例子
+    assert keep_first_near(3, chain, 0.85) == [False, True, False]
+    assert keep_first_near(3, chain, 0.75) == [False, True, True]
+    assert keep_first_near(3, chain, 0.95) == [False, False, False]
+    assert keep_first_near(2, [], 0.85) == [False, False]
+    assert keep_first_near(2, [(0, 1, 0.85)], 0.85) == [False, True]                    # 正好等于阈值也删
+    assert keep_first_near(4, [(2, 3, 0.9), (1, 2, 0.9)], 0.85) == [False, False, True, False]   # pairs 的顺序打乱也要对
+    print('step 3 passed')
