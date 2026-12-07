@@ -80,9 +80,8 @@ def keep_first_near(n, pairs, t):
     res = [False] * n
     pairs = sorted(pairs,key=lambda x:x[0])
     for i, j, J in pairs:
-        if J >= t:
-            if not res[i]:
-                res[j] = True
+        if J >= t and not res[i]:
+            res[j] = True
     return res
 
 def keep_first_near_triggers(n, pairs, t):
@@ -96,17 +95,15 @@ def keep_first_near_triggers(n, pairs, t):
     triggers = {}
     pairs = sorted(pairs,key=lambda x:x[0])
     for i, j, J in pairs:
-        if J >= t:
-            if not res[i]:
-                res[j] = True
-                if j in triggers:
-                    triggers[j].append((i,J))
-                else:
-                    triggers[j] = [(i,J)]
+        if J >= t and not res[i]:
+            res[j] = True
+            if j in triggers:
+                triggers[j].append((i,J))
+            else:
+                triggers[j] = [(i,J)]
     for key in triggers.keys():
-        cur = triggers[key]
-        triggers[key] = sorted(cur,key=lambda x:x[-1],reverse=True)
-    return (res,triggers)
+        triggers[key].sort(key=lambda x: x[1], reverse=True)
+    return res,triggers
     
 if __name__ == "__main__":
     A = 'find the sum of x'.split()
