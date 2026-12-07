@@ -79,15 +79,35 @@ def keep_first_near(n, pairs, t):
     """
     res = [False] * n
     pairs = sorted(pairs,key=lambda x:x[0])
-    for pair in pairs:
-        i = pair[0]
-        j = pair[1]
-        J = pair[-1]
+    for i, j, J in pairs:
         if J >= t:
             if not res[i]:
                 res[j] = True
     return res
 
+def keep_first_near_triggers(n, pairs, t):
+    """
+    规则和 keep_first_near 一样，另外记下每道被删的题是被哪些「留下的」题触发的。
+    输出 (res, triggers)：
+      res：和 keep_first_near 的输出完全一样
+      triggers：dict，key 是被删的题 j，value 是 [(i, J), ...]：所有留下的、和 j 的 J >= t 的 i，按 J 从高到低排
+    """
+    res = [False] * n
+    triggers = {}
+    pairs = sorted(pairs,key=lambda x:x[0])
+    for i, j, J in pairs:
+        if J >= t:
+            if not res[i]:
+                res[j] = True
+                if j in triggers:
+                    triggers[j].append((i,J))
+                else:
+                    triggers[j] = [(i,J)]
+    for key in triggers.keys():
+        cur = triggers[key]
+        triggers[key] = sorted(cur,key=lambda x:x[-1],reverse=True)
+    return (res,triggers)
+    
 if __name__ == "__main__":
     A = 'find the sum of x'.split()
     B = 'find the sum of y'.split()
@@ -125,3 +145,8 @@ if __name__ == "__main__":
     assert keep_first_near(2, [(0, 1, 0.85)], 0.85) == [False, True]                    # 正好等于阈值也删
     assert keep_first_near(4, [(2, 3, 0.9), (1, 2, 0.9)], 0.85) == [False, False, True, False]   # pairs 的顺序打乱也要对
     print('step 3 passed')
+    assert keep_first_near_triggers(3, chain, 0.85) == ([False, True, False], {1: [(0, 0.9)]})
+    assert keep_first_near_triggers(3, chain, 0.75) == ([False, True, True], {1: [(0, 0.9)], 2: [(0, 0.8)]})
+    assert keep_first_near_triggers(4, [(1, 3, 0.97), (0, 3, 0.86)], 0.85) == ([False, False, False, True], {3: [(1, 0.97), (0, 0.86)]})
+    assert keep_first_near_triggers(4, [(1, 3, 0.97), (0, 1, 0.9), (0, 3, 0.86)], 0.85) == ([False, True, False, True], {1: [(0, 0.9)], 3: [(0, 0.86)]})
+    print('triggers passed')
