@@ -10,7 +10,12 @@ from error_rate import wilson
 
 def main():
     df = pd.read_csv('results/labels_085.csv')
-    df = df[df['label'].notna()]                 # 只看标过的
+    total = len(df)
+    df = df[df['label'].notna()]          # 只看标过的
+    marked = len(df)
+    print(f'已标{marked}道,共{total}道')
+    ok = df['label'].isin(['same', 'diff', 'unsure'])
+    assert ok.all(), f'label 里有不合法的值：{df.loc[~ok, "label"].unique()}'
     for col in ['label', 'reason', 'note']:
         print(df[col].value_counts(dropna=False), '\n')
     # 下面你写：same、diff、unsure 各几道 → 删错率（分母只算 same + diff）→ Wilson 区间
