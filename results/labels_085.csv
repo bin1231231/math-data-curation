@@ -57,7 +57,7 @@ order,j,n_triggers,label,reason,note
 56,658783,1,diff,number,
 57,828330,1,diff,number,
 58,254758,1,same,,
-59,752751,1,diff,number
+59,752751,1,diff,number,
 60,674221,1,diff,number,
 61,633149,1,same,,
 62,660167,2,diff,number,
@@ -97,5 +97,5 @@ order,j,n_triggers,label,reason,note
 96,581417,1,diff,number,
 97,682096,1,same,,
 98,808461,1,diff,number,
-99,158392,1,same,,
+99,158392,1,same,,ocr_error
 100,272456,1,same,,
