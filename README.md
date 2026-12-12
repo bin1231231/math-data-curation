@@ -1,6 +1,6 @@
 # math-data-curation：NuminaMath-1.5 数学题去重与数据质量审计
 
-对 NuminaMath-1.5（约 90 万道数学题）做精确去重和 MinHash + LSH 近似去重，从近似去重实际删掉的题里抽样人工标注、量删错率，并检查答案冲突、没有可核对答案等去重之外的数据质量问题，为之后的 RL 训练准备数据。
+对 NuminaMath-1.5（约 90 万道数学题）做精确去重和 MinHash + LSH 近似去重，从近似去重实际删掉的题里抽样人工标注、量删错率，再用 LLM 判定（SAME / VARIANT / DIFFERENT）对照人工标注检验能否代替人工，并检查答案冲突、没有可核对答案等去重之外的数据质量问题，为之后的 RL 训练准备数据。
 
 ## 数据
 
@@ -17,6 +17,7 @@
  → 用真实 Jaccard 核对，存 J ≥ 0.7 的对                 45.5 万对
  → 按阈值 t 删：和前面某道「留下的」题 J ≥ t 才删      t = 0.85 删 66,151（7.48%）
  → 从这 66,151 道里抽 100 道人工标注                    删错率 62%（95% 区间 52.2%–70.9%）
+ → LLM 逐对判 SAME / VARIANT / DIFFERENT（DeepSeek）    留出 70 道上删对/删错和人工 70/70 一致
 ```
 
 ## 主要结果
@@ -52,7 +53,14 @@
 - 删错率 = 实际被删的题里，和保留集里任何一道都不是同一道题的比例。所以从 t = 0.85 实际删掉的 66,151 道里抽，不从 J ≥ 0.85 的对里抽：一对够像，不代表其中一道真被删了。
 - 先记下每道被删的题是被哪些留下的题触发的（`scripts/near_triggers.py`）：只有 1 道触发的 61,322 道，2 道的 4,442 道，3 道及以上的 387 道。
 - 对被删题的编号先去重、再排序，然后用 `random.Random(0)` 抽 100 道（`scripts/error_rate.py` 的 `sample_deleted`）。同样的输入每次抽到同样的 100 道；不先去重的话，有 2 道触发的题被抽中的机会是 2 倍。
-- 每道被删的题和它所有的触发题并排看，按 J 从高到低：看到一道是同一道题就记 same（删对），全都不是才记 diff（删错），拿不准记 unsure。判断的是题、不是答案：改动不进计算（题号、标点、错字、人名、等价的比 3:2 和 6:4）算 same；进了计算（换数字、换条件）算 diff。
+- 每道被删的题和它所有的触发题并排看，按 J 从高到低：看到一道是同一道题就记 same（删对），全都不是才记 diff（删错），拿不准记 unsure。判断的是题、不是答案。
+
+**标注规则**（完整版：[docs/labeling_rules.md](docs/labeling_rules.md)）
+
+- same：改动不进计算。题号、标点、错字、人名、变量换字母、LaTeX 写法、OCR 认坏、和解题无关的残留文字，以及值相等的不同写法（3:2 和 6:4）。
+- diff 的 reason：number = 只换了数；condition = 结构或所求变了；number_condition = 两样都有。
+- 「只换了数」的判别法：把两道题里所有数遮成 □（省略的系数 1、常数前的正负号也算数），遮完一样就是 number，如 r-1 和 3r-2；遮完不一样（多了或少了一项、换了运算或关系、所求变了）是 condition。只看题面字面，不做代数化简。
+- 12-12 修订：为了和 LLM 判定对齐，写清了「变号、省略的系数 1 也算换数」，按这条改了 3 道的 reason。第 14、24 道是在 order 1–30 上看 LLM 判定结果时发现的，第 68 道是跑留出集之前按规则复查 31–100 时发现的。三道都是 diff，删错率不变，diff 细分从 48 / 9 / 5 变成 51 / 8 / 3。
 
 **结果**（[labels_085.csv](results/labels_085.csv)，`scripts/error_rate_report.py`）
 
@@ -63,13 +71,53 @@
 | unsure | 0 |
 
 - **删错率 62.0%，Wilson 95% 区间 52.2%–70.9%**。换算到 66,151 道，约 3.5 万到 4.7 万道被删的题其实是不同的题。
-- 62 道删错里，51 道只是换了数字（同模板题），8 道换了文字条件，3 道两样都换了。
+- 62 道删错里，51 道只是换了数字（同模板题，包括变号和系数变化），8 道结构变了，3 道两样都有。
 - 38 道删对的里有 3 道两份 answer 不一样，和精确去重里的答案冲突是同一类问题。
 - 先标的 30 道是 70%（52.1%–83.3%），标满 100 道后点估计落在原区间里，区间宽度从 31 个百分点缩到 19 个。
 - 用 Wilson 区间而不是 p ± 2 个标准误：样本小、比例靠近 0 或 1 时，后者会给出不可能的值（3/30 时下界是 −1%）。
 - 结论：t = 0.85 删掉的题里一半以上是不同的题，主要是同模板换数字，0.85 不能直接拿来删。
 
-### 4. 去重之外的数据质量问题
+### 4. LLM 判定：30 道调 prompt，70 道留出检验
+
+删错率 62% 说明 Jaccard 分不开「同一道题」和「同模板换了数」，而人工一道一道标量不了 7 万对。参考 LLM Decontaminator、DeepMath-103K 的做法：先用便宜的方法召回候选对（这里就是 MinHash 的触发对），再让 LLM 逐对判。
+
+**怎么判**（[prompts/judge_v3.txt](prompts/judge_v3.txt)，`scripts/judge_pairs.py`）
+
+- 三类：SAME（同一道题）、VARIANT（只换了数，定义同上面的判别法）、DIFFERENT（结构或所求变了）。
+- prompt 让模型按顺序回答三问：所求变了吗、条件或算式结构变了吗、参与计算的数值都相等吗。先写一句 reason，再填三个布尔值；最终类别由布尔值按规则推出，不直接用模型自己写的 label。
+- deepseek-flash，关思考，temperature 0，JSON 输出；只给题目，不给答案和解答。
+- 每对判两次，A、B 对调；两次都判 SAME 才算 SAME。一道被删的题只要有一对是 SAME，就算删对，和人工「看到 same 就停」一致。
+- prompt 里的 3 个例子取自 order 2、8、9，不计入评估。
+
+**调参和留出**
+
+- prompt 只在 order 1–30 上迭代，v1 到 v3。每条规则都要能对应到 1–30 里的某道题，或者标注时就定下的通用规则（题号、标点、错字）；只在 31–100 里出现过的情况（OCR 认坏、翻译残留）不写进 prompt。
+- v1 到 v2：reason 挪到 JSON 最前面。关掉思考时模型按字段顺序生成；v1 在 order 21 上先给了布尔值、判错，改成先写 reason 后判对。只有这一例，算支持「先写理由再下结论更准」，不算证明。v2 到 v3：补「已知数和未知量互换位置算所求变了」（order 23）、「系数、指数、上下限变化算换数」（order 25）。
+- v3 冻结、提交后，在 31–100 上只跑一次。
+
+**结果**（留出 order 31–100：70 道、78 对；`scripts/judge_agreement.py`）
+
+| | 结果 |
+|---|---|
+| 删对 / 删错和人工一致 | 70/70 = 100%，Wilson 95% 94.8%–100% |
+| 人工 diff、模型 SAME（照样删错） | 0 |
+| 人工 same、模型非 SAME（漏删） | 0 |
+| 三类一致（68 道，去掉多道触发且人工 same 的 2 道） | 63/68 |
+| A、B 对调后判得一样 | 75/78 对 |
+
+三类的交叉表（行是人工，列是 J 最高那一对的模型判定；两种顺序判得不一样记 INCONSISTENT，算错）：
+
+| 人工 \ 模型 | SAME | VARIANT | DIFFERENT | INCONSISTENT |
+|---|---|---|---|---|
+| SAME | 27 | 0 | 0 | 0 |
+| VARIANT | 0 | 33 | 0 | 1 |
+| DIFFERENT | 0 | 2 | 3 | 2 |
+
+- 删不删这件事，模型和人工在留出集上完全一致。
+- 弱点在 VARIANT 和 DIFFERENT 的边界：人工标「结构变了」的 7 道，模型只对 3 道（order 34、37、46、75 对不上）；另有一道人工 VARIANT 的 order 57 两种顺序判得不一样。去重只关心删不删，VARIANT 和 DIFFERENT 都不删，所以不影响去重；要单独用 VARIANT 时（比如按 Big-Math 的口径把同模板换数也算重复）会受影响。
+- 这个数偏乐观：标注规则是标完 100 道才定的，12-12 还按写清的规则改过 3 道标注，留出集并不完全「没见过」。不受影响的数要换种子另抽一批来测（见下一步）。
+
+### 5. 去重之外的数据质量问题
 
 - **答案冲突**：11,625 个精确重复组里，有 2,145 组的几份可核对 answer 字符串不一样。抽 10 组看，8 组是真冲突，2 组只是格式不同。最大的一组 9 份、9 个答案，没有一个等于正确值 59/36。做 RL 时标准答案错了，推对的拿 0 分、推错的拿 1 分。
 - **没有可核对最终答案的题约占 16.7%**：answer 是 `proof`、`notfound`、`not found`、`\text{Proved}`、空值等。用可核对奖励做 RL 时要排除。
@@ -86,20 +134,22 @@
 - 答案冲突是直接比 answer 原始字符串数出来的，没有先规范化答案，`\sin{x}` 和 `\sin x`、空格多少不同也算冲突，所以 2,145 组是上限。
 - 「没有可核对答案」只人工判断了出现 5 次以上的写法。
 - 标注只有一个人，没有第二个人复标，没量标注一致性。
+- LLM 判定的一致率是在同一个标注者、标注者见过这 100 道的条件下量的，偏乐观；留出集只有 70 道，DIFFERENT 只有 7 道。
+- VARIANT 按题面字面定义：x^2 改成 x^3 算只换了数，但解法可能变了。
 - 两步去重都留第一份，没有优先留有可核对答案的一份（精确去重里按这条规则挑，会改 62 组），所以可能留下 `proof` 那份、删掉有答案的那份。
 - 删掉这些题对训练是好是坏，要靠训练实验回答，删错率回答不了。
 
 ## 下一步
 
-1. 在这 100 道上量「数字不一样就不算重复」这条规则：能挡住多少道 diff，又会把多少道 same 误拆开（要先去掉题号、化简等价的数）。
+1. 换种子另抽一批被删的题，先人工标、再跑 LLM 判定，量不受影响的一致率；然后用 LLM 判全部 71,405 对触发对，得到全量的删错率估计和一份按 LLM 判定去重的结果。
 2. 0.9、0.95 同样抽样标注，再定阈值。
 3. 去污染：和 GSM8K、MATH 测试集比 n-gram 重叠。
-4. 第二阶段：用 vLLM 对每道题多次采样算通过率，按难度分层，比较不同筛选策略下 GRPO 的训练效果。
+4. 第二阶段：先做答案等价判断（Verifier），再用 vLLM 对每道题多次采样算通过率，按难度分层，比较不同筛选策略下 GRPO 的训练效果。
 
 ## 复现
 
 ```bash
-pip install pandas pyarrow datasets datasketch numpy
+pip install pandas pyarrow datasets datasketch numpy openai
 python scripts/download_data.py              # → data/raw/numinamath15.parquet（约 500 MB）
 python scripts/exact_dedup.py                # 精确去重的数字和最大的 3 组
 python scripts/source_stats.py               # → results/exact_dedup_by_source.csv
@@ -109,6 +159,12 @@ python scripts/near_examples.py --per_bin 2  # 每个 J 区间抽 2 对打印出
 python scripts/near_triggers.py              # → data/triggers_085.parquet（每道被删的题由哪些留下的题触发）
 python scripts/make_label_sheet.py           # → data/label_085.md 和 results/labels_085.csv（csv 已存在时不覆盖）
 python scripts/error_rate_report.py          # 读 labels_085.csv → 删错率和 Wilson 95% 区间
+
+# LLM 判定：需要环境变量 DEEPSEEK_API_KEY（不要写进任何文件）
+python scripts/judge_pairs.py --prompt prompts/judge_v3.txt --out results/judge_085_v3.csv          # order 1–30，调 prompt 用
+python scripts/judge_pairs.py --final --prompt prompts/judge_v3.txt --out results/judge_085_v3.csv  # 31–100 留出集，只跑一次
+python scripts/test_judge_agreement.py                                                             # 一致率脚本的测试
+python scripts/judge_agreement.py --judge results/judge_085_v3.csv                                 # 留出集一致率；加 --min_order 1 --max_order 30 查 1–30
 ```
 
 所有脚本在仓库根目录运行。
