@@ -13,8 +13,10 @@
   consistent：rule_label == label
   status：ok / failed（空内容、json 不合法、字段不合法、网络错误，重试 3 次都不行）
   prompt_tokens, completion_tokens, cache_hit_tokens：这一行所有尝试加起来（失败的尝试也花钱）
+  raw：模型返回的原始 content（ok 行是成功那次的；failed 行是最后一次尝试的，没拿到返回则为空）
 重跑：跳过 (order, i, swapped) 已经 ok 的行；failed 的会重跑。
       改了 prompt 一定要换 --out，否则旧 prompt 判过的行会被当成已完成跳过。
+      --prompt 不是默认的 v1、--out 却还是默认文件时，脚本直接退出。
 范围：默认 order 1–30；--final 跑 31–100（留出集，prompt 定稿后只跑一次）。--orders 1-3 可再缩小。
 key：环境变量 DEEPSEEK_API_KEY，不打印、不落盘。
 用法：
@@ -22,6 +24,7 @@ key：环境变量 DEEPSEEK_API_KEY，不打印、不落盘。
   python scripts/judge_pairs.py --orders 1-3
   python scripts/judge_pairs.py
   python scripts/judge_pairs.py --final
+  python scripts/judge_pairs.py --prompt prompts/judge_v2.txt --out results/judge_085_v2.csv
 """
 import argparse
 import json
@@ -48,7 +51,7 @@ EXAMPLE_ORDERS = {2, 8, 9}                 # prompt 里当例子用的
 LABEL_SET = {'SAME', 'VARIANT', 'DIFFERENT'}
 BOOL_KEYS = ['q1_changed', 'q2_changed', 'q3_equal']
 COLS = ['order', 'j', 'i', 'J', 'swapped', 'q1_changed', 'q2_changed', 'q3_equal', 'reason', 'label',
-        'rule_label', 'consistent', 'status', 'prompt_tokens', 'completion_tokens', 'cache_hit_tokens']
+        'rule_label', 'consistent', 'status', 'prompt_tokens', 'completion_tokens', 'cache_hit_tokens', 'raw']
 KEY = ['order', 'i', 'swapped']
 
 
@@ -98,9 +101,10 @@ def add_usage(acc, u):
 
 
 def judge(client, prompt):
-    """返回 (obj 或 None, token 用量, 最后一次的出错原因)。FATAL 状态码直接抛出。"""
+    """返回 (obj 或 None, token 用量, 最后一次的出错原因, 最后一次拿到的原始 content)。FATAL 状态码直接抛出。"""
     usage = {'prompt_tokens': 0, 'completion_tokens': 0, 'cache_hit_tokens': 0}
     err = None
+    raw = None
     for attempt in range(1, MAX_TRIES + 1):
         try:
             resp = client.chat.completions.create(
@@ -123,12 +127,13 @@ def judge(client, prompt):
             continue
         add_usage(usage, resp.usage)
         choice = resp.choices[0]
-        obj, err = check(choice.message.content)
+        raw = choice.message.content
+        obj, err = check(raw)
         if obj is not None:
-            return obj, usage, None
+            return obj, usage, None, raw
         if choice.finish_reason == 'length':
             err += f'（finish_reason=length，被 max_tokens={MAX_TOKENS} 截断）'
-    return None, usage, err
+    return None, usage, err, raw
 
 
 def parse_orders(s, lo, hi):
@@ -156,6 +161,9 @@ def main():
     lo, hi = (31, 100) if args.final else (1, 30)
     if args.orders:
         lo, hi = parse_orders(args.orders, lo, hi)
+
+    if os.path.abspath(args.prompt) != os.path.abspath(PROMPT) and os.path.abspath(args.out) == os.path.abspath(OUT):
+        sys.exit(f'--prompt 换成了 {args.prompt}，--out 也要换（{OUT} 是 v1 的结果，会被当成已完成跳过）')
 
     key = os.environ.get('DEEPSEEK_API_KEY')
     if not args.dry_run and not key:
@@ -204,13 +212,13 @@ def main():
     run_usage = {'prompt_tokens': 0, 'completion_tokens': 0, 'cache_hit_tokens': 0}
     for n, (order, j, i, J, swapped, prompt) in enumerate(tasks, 1):
         try:
-            obj, usage, err = judge(client, prompt)
+            obj, usage, err, raw = judge(client, prompt)
         except APIStatusError as e:
             sys.exit(f'HTTP {e.status_code}，停止（401 key 错 / 402 余额不足 / 400、422 参数错）。'
                      f'已完成的 {len(new_rows)} 行已写入 {args.out}')
         for k in run_usage:
             run_usage[k] += usage[k]
-        row = {'order': order, 'j': j, 'i': i, 'J': J, 'swapped': swapped, **usage}
+        row = {'order': order, 'j': j, 'i': i, 'J': J, 'swapped': swapped, **usage, 'raw': raw}
         if obj is None:
             row['status'] = 'failed'
             print(f'  [{n}/{len(tasks)}] order {order} i={i} swapped={swapped} 失败：{err}')

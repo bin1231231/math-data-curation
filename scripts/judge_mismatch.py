@@ -6,8 +6,9 @@
 人工：same 对 SAME，diff 对非 SAME；unsure 或没标的跳过并提示。
 跳过 order 2、8、9（prompt 里的例子）。
 输入：results/judge_085.csv、results/labels_085.csv、data/label_085.md（取「不一样的地方」）
-用法：python scripts/judge_mismatch.py            # order 1–30
+用法：python scripts/judge_mismatch.py            # order 1–30，读 v1 结果
       python scripts/judge_mismatch.py --final    # order 31–100
+      python scripts/judge_mismatch.py --in results/judge_085_v2.csv --raw 21   # 读 v2，另外打印 order 21 每次调用的原始返回
 """
 import argparse
 import re
@@ -47,10 +48,13 @@ def text(x):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--final', action='store_true', help='看留出集 order 31–100')
+    ap.add_argument('--in', dest='inp', default=JUDGE, help='judge_pairs.py 的输出文件')
+    ap.add_argument('--raw', type=int, metavar='ORDER', help='另外打印这道题每次调用的原始返回')
     args = ap.parse_args()
     lo, hi = (31, 100) if args.final else (1, 30)
 
-    judge = pd.read_csv(JUDGE)
+    judge = pd.read_csv(args.inp)
+    print(f'读 {args.inp}')
     labels = pd.read_csv(LABELS)
     diffs = md_diffs(MD)
 
@@ -103,6 +107,20 @@ def main():
                 for line in lines:
                     print(f'    {line}')
         print()
+
+    if args.raw is not None:
+        print('=' * 80)
+        print(f'order {args.raw} 每次调用的原始返回（raw）')
+        if 'raw' not in judge.columns:
+            print(f'  {args.inp} 没有 raw 列（v1 的结果没存原文）')
+            return
+        rows = judge[judge['order'] == args.raw].sort_values(['J', 'swapped'], ascending=[False, True], kind='stable')
+        if rows.empty:
+            print(f'  {args.inp} 里没有 order {args.raw}')
+        for r in rows.itertuples(index=False):
+            name = 'i→j' if r.swapped else 'j→i'
+            print(f'\n  i = {r.i}  {name}  status={r.status}')
+            print(f'  {text(r.raw)}')
 
 
 if __name__ == '__main__':
