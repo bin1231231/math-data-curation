@@ -66,7 +66,7 @@ order,j,n_triggers,label,reason,note
 65,595363,1,diff,number,
 66,62210,1,same,,
 67,643384,2,same,,
-68,859031,1,diff,number_condition,
+68,859031,1,diff,number,
 69,195411,1,same,,
 70,238240,1,same,,conflict_answer
 71,461169,1,same,,
