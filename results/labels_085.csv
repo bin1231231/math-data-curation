@@ -12,7 +12,7 @@ order,j,n_triggers,label,reason,note
 11,884138,1,diff,number,
 12,505701,1,same,,
 13,655733,1,same,,conflict_answer
-14,507812,1,diff,number,
+14,507812,1,diff,condition,
 15,257286,1,same,,
 16,637866,1,diff,number,
 17,536035,1,diff,number,
@@ -22,7 +22,7 @@ order,j,n_triggers,label,reason,note
 21,680957,1,same,,
 22,855056,1,diff,number,
 23,272528,1,diff,condition,
-24,703839,1,diff,number,
+24,703839,1,diff,number_condition,
 25,817258,1,diff,number,
 26,673763,1,same,,
 27,608668,1,diff,number,
@@ -66,7 +66,7 @@ order,j,n_triggers,label,reason,note
 65,595363,1,diff,number,
 66,62210,1,same,,
 67,643384,2,same,,
-68,859031,1,diff,number,
+68,859031,1,diff,number_condition,
 69,195411,1,same,,
 70,238240,1,same,,conflict_answer
 71,461169,1,same,,
