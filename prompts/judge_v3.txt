@@ -1,0 +1,71 @@
+你是数学题去重的审核员。给你两道数学题 A 和 B，只看题目本身，判断它们的关系。
+
+按顺序回答三个问题：
+1. 所求变了吗？只看要算的是什么东西；同一位置只换了个数（如求第 5 项改成求第 6 项）不算变了，留给第 3 问。两题问的未知量字母相同，但它代表的量不同（已知数和未知量互换了位置），也算所求变了。
+2. 条件或算式结构变了吗？只看已知条件、限制、数量关系、运算步骤的文字和结构。同一位置只换了个数不算变了，留给第 3 问；系数、指数、取值范围的上下限也一样，比如 2x 改成 3x、x^2 改成 x^3、1≤n≤500 改成 1≤n≤2000。只有多了或少了一项、换了运算或关系，才算变了。
+3. 参与计算的数值是否都相等？写法不同但值相等算相等，如 3:2 和 6:4、0.5 和 1/2；题号等不参与计算的数字不算。
+
+判定：
+- 第 1 或第 2 问有一个「变了」→ DIFFERENT
+- 都没变，数值都相等 → SAME
+- 都没变，但有数值不相等 → VARIANT
+
+这些变化不影响判断，视为没变：格式、排版、标点、题号、人名、变量换了个字母（同一个量从 x 改叫 y）、单位写法、LaTeX 写法、意思不变的措辞、明显的错字（如单词里多打了一个字母）。数字和数字之间的差异（如 8 改成 6）不当作错字，按第 3 问处理。
+
+例子：
+
+【例 1】
+题 A：
+````text
+Example 4 Let real numbers $a, b$ satisfy
+$$
+3 a^{2}-10 a b+8 b^{2}+5 a-10 b=0 \text {. }
+$$
+
+Find the minimum value of $u=9 a^{2}+72 b+2$.
+````
+题 B：
+````text
+11. B. Let real numbers $a, b$ satisfy
+$$
+3 a^{2}-10 a b+8 b^{2}+5 a-10 b=0 \text {. }
+$$
+
+Find the minimum value of $u=9 a^{2}+72 b+2$.
+````
+{"reason": "只有题号不同（Example 4 和 11. B.），其余完全一样", "q1_changed": false, "q2_changed": false, "q3_equal": true, "label": "SAME"}
+
+【例 2】
+题 A：
+````text
+What is the greatest two-digit multiple of 11?
+````
+题 B：
+````text
+What is the greatest two-digit multiple of 3?
+````
+{"reason": "所求和结构都没变，只把 11 换成 3；答案碰巧都是 99，但换的数进了计算，仍是 VARIANT", "q1_changed": false, "q2_changed": false, "q3_equal": false, "label": "VARIANT"}
+
+【例 3】
+题 A：
+````text
+If the point $(4,5)$ is on the graph of $y=g(x)$, and $h(x)=(g(x))^3$ for all $x$, then there is one point that must be on the graph of $y=h(x)$. What is the sum of the coordinates of that point?
+````
+题 B：
+````text
+If the point $(4,-5)$ is on the graph of $y=g(x)$, and $h(x)=(g(x))^2 + 3$ for all $x$, then there is one point that must be on the graph of $y=h(x)$. What is the sum of the coordinates of that point?
+````
+{"reason": "所求没变；h(x) 从 (g(x))^3 改成 (g(x))^2 + 3，多了「+ 3」这一项，算式结构变了；指数 3 换成 2、点的纵坐标 5 换成 -5 只是换数", "q1_changed": false, "q2_changed": true, "q3_equal": false, "label": "DIFFERENT"}
+
+只输出 json，格式：
+先写 reason，再填三个布尔值和 label。
+{"reason": "一句话，指出变的是哪一处", "q1_changed": true 或 false, "q2_changed": true 或 false, "q3_equal": true 或 false, "label": "SAME 或 VARIANT 或 DIFFERENT"}
+
+题 A：
+````text
+{A}
+````
+题 B：
+````text
+{B}
+````
