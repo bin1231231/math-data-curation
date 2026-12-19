@@ -1,6 +1,6 @@
 # A+ 第 0 步：追溯和口径核对 + 数字变式「数数」
 
-生成时间 2026-12-19 21:06。脚本在 `scripts/aplus/`（align.py, a_gsm8k.py, a_inventory.py, b_checks.py, c_funnel.py, d_components.py, report.py），按顺序在仓库根目录跑：`python scripts/aplus/align.py` → `a_gsm8k.py` → `a_inventory.py` → `b_checks.py` → `c_funnel.py` → `d_components.py` → `report.py`。只读：没覆盖 data/、results/ 下已有的任何文件，没调 DeepSeek、没训练。
+生成时间 2026-12-19 21:06。脚本在 `scripts/aplus/`（align.py, a_gsm8k.py, a_inventory.py, b_checks.py, c_funnel.py, d_components.py, report.py），按顺序在仓库根目录跑：`python scripts/aplus/align.py` → `a_gsm8k.py` → `a_inventory.py` → `b_checks.py` → `c_funnel.py` → `d_components.py` → `report.py`。只读：没覆盖 data/、results/ 下已有的任何文件，没调 DeepSeek、没训练。21:06 为把本机路径换成 ~ 重新拼过一次报告（只改文件表的生成方式，没有重算数据），13:28 原版备份在 data/aplus/step0_report_backup.md。
 编号：triggers、judge_all 里的 i、j 都是 load_docs() 的行号（精确去重后）；要拿 raw 的其他列一律经过 `data/aplus/docs_meta.parquet`（docs_row → raw_row）。每个数后面写了出处和分母。
 
 各脚本用时（从头重跑一遍，秒）：align 11.0，a_gsm8k 0.6，a_inventory 2.6，b_checks 9.1，c_funnel 12.3，d_components 4.1；合计 40 秒。
