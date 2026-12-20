@@ -1,0 +1,560 @@
+﻿序号,family_id,pid,source,题面全文（先独立解题，再看标准答案和模型答案）,标准答案,hy4 答案,hy4 判定,hy4 题目判断,hy4 最后几行,kimi-k3.1-pro 答案,kimi-k3.1-pro 判定,kimi-k3.1-pro 题目判断,kimi-k3.1-pro 最后几行,deepseek-flash 答案,deepseek-flash 判定,deepseek-flash 题目判断,deepseek-flash 最后几行,人工结论（先独立解题，再看标准答案和模型答案；填：标准答案对 / 标准答案错 / 题有问题 / 看不出）
+1,174786,789777,synthetic_math,How many perfect squares are there between 50 and 5000?,64,63,wrong,OK,"   so the largest square is \(70^2\).
+3. Count integers from \(8\) through \(70\):
+   \[
+   70-8+1=63
+   \]
+The endpoints \(50\) and \(5000\) are not perfect squares, so inclusive vs. exclusive “between” does not affect the count.
+PROBLEM_STATUS: OK
+\boxed{63}",63,wrong,OK,"\[
+70-8+1=63
+\]
+perfect squares.
+PROBLEM_STATUS: OK
+\[
+\boxed{63}
+\]",63,wrong,OK,"The smallest integer whose square is greater than 50 is \(8\), since \(7^2=49\) and \(8^2=64\).
+The largest integer whose square is less than 5000 is \(70\), since \(70^2=4900\) and \(71^2=5041\).
+Thus the perfect squares are \(8^2,9^2,\dots,70^2\), and their count is
+\[
+70-8+1=63.
+\]
+PROBLEM_STATUS: OK
+\boxed{63}",
+2,177853,869481,synthetic_math,"Given that $\log_{10} \sin x + \log_{10} \cos x = -2$ and that $\log_{10} (\sin x + \cos x) = \frac{1}{3} (\log_{10} n - 2),$ find $n.$",1.0309 \times 10^2,\frac{51\sqrt{102}}5,wrong,OK,"=100\cdot \frac{102\sqrt{102}}{1000}
+=\frac{51\sqrt{102}}5.
+\]
+The two possible quadrant-I values of \(x\) swap \(\sin x\) and \(\cos x\), but give the same positive sum \(S\), so \(n\) is unique. No integer restriction on \(n\) is stated.
+PROBLEM_STATUS: OK
+\[
+\boxed{\frac{51\sqrt{102}}5}
+\]",\frac{51\sqrt{102}}5,wrong,OK,"\[
+n=100\left(\frac{51}{50}\right)^{3/2}
+=\frac{51\sqrt{102}}5.
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{\frac{51\sqrt{102}}5}
+\]",\frac{51\sqrt{102}}{5},wrong,OK,"n=100\left(\frac{\sqrt{102}}{10}\right)^3
+=\frac{51\sqrt{102}}5.
+\]
+Although the value of \(x\) is not unique, it does not affect \(y\) because both \(\sin x\) and \(\cos x\) are positive, so \(n\) is unique.
+PROBLEM_STATUS: OK
+\[
+\boxed{\frac{51\sqrt{102}}{5}}
+\]",
+3,229479,763397,synthetic_math,"Consider the set of points that are inside or within one unit of a rectangular parallelepiped (box) that measures $2$ by $3$ by $4$ units. Given that the volume of this set is $\frac{m + n\pi}{p},$ where $m, n,$ and $p$ are positive integers, and $n$ and $p$ are relatively prime, find $m + n + p.$",316,262,wrong,OK,"Also \(\gcd(31,3)=1\). Therefore
+\[
+m+n+p=228+31+3=262.
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{262}
+\]",262,wrong,OK,"Therefore \(m=228\), \(n=31\), and \(p=3\), with \(\gcd(31,3)=1\). Hence
+\[
+m+n+p=228+31+3=262.
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{262}
+\]",262,wrong,OK,"Hence \(m=228\), \(n=31\), and \(p=3\), so
+\[
+m+n+p=228+31+3=262.
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{262}
+\]",
+4,496990,598750,orca_math,"John and Ingrid pay 30% and 40% tax annually, respectively. John makes a certain amount of money and Ingrid makes $72,000. Their combined tax rate is 35.54%. How much money does John make?","\$57,936","\$57,963.90",wrong,OK,"\]
+\[
+x=\frac{3211.2}{0.0554}=\frac{16056000}{277}\approx 57963.90.
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{\$57,963.90}
+\]","\$57{,}963.90\text{, approximately }\$58{,}000",wrong,OK,"   \[
+   x=\frac{3{,}211.20}{0.0554}\approx57{,}963.90.
+   \]
+Thus John makes approximately **\$57,963.90**, or about **\$58,000**. In fact, \$58,000 produces a combined rate of \(35.5385\%\), which rounds to the stated \(35.54\%\).
+PROBLEM_STATUS: OK
+\[
+\boxed{\$57{,}963.90\text{, approximately }\$58{,}000}
+\]","\$57{,}963.90",wrong,OK,"\[
+3{,}211.2=0.0554J
+\]
+\[
+J=\frac{3{,}211.2}{0.0554}\approx 57{,}963.90.
+\]
+PROBLEM_STATUS: OK
+John makes approximately \(\boxed{\$57{,}963.90}\).",
+5,497343,599354,orca_math,"Jonathan can type a 10-page document in 40 minutes, Susan can type it in some minutes, and Jack can type it in 24 minutes. Working together, it takes them 10 minutes to type the same document. How much time does it take Susan to type the document alone?",3,30\text{ minutes},wrong,OK,"Therefore:
+\[
+x=30
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{30\text{ minutes}}
+\]",30\text{ minutes},wrong,OK,"\frac{1}{s}=\frac{1}{10}-\frac{1}{40}-\frac{1}{24}
+=\frac{12-3-5}{120}
+=\frac{4}{120}
+=\frac{1}{30}.
+\]
+Hence, \(s=30\).
+PROBLEM_STATUS: OK
+\(\boxed{30\text{ minutes}}\)",30\text{ minutes},wrong,OK,"=\frac{3}{30}-\frac{2}{30}
+=\frac{1}{30}.
+\]
+Therefore, \(s=30\).
+PROBLEM_STATUS: OK
+\[
+\boxed{30\text{ minutes}}
+\]",
+6,498219,549647,orca_math,Rahim bought 65 books for Rs. 1150 from one shop and 50 books for Rs. 920 from another. What is the average price he paid per book?,18,\text{Rs. }18\text{ per book},wrong,OK,"1150+920=2070
+\]
+Step 3: Average price per book is total cost divided by total number of books:
+\[
+\frac{2070}{115}=18
+\]
+PROBLEM_STATUS: OK
+\boxed{\text{Rs. }18\text{ per book}}",\text{Rs. }18\text{ per book},wrong,OK,"Therefore, the average price per book is:
+\[
+\frac{2070}{115}=\text{Rs. }18
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{\text{Rs. }18\text{ per book}}
+\]",\text{Rs. }18,wrong,OK,"\[
+\frac{2070}{115}=18\text{ rupees}
+\]
+Thus, the average price is Rs. 18 per book.
+PROBLEM_STATUS: OK
+\[
+\boxed{\text{Rs. }18}
+\]",
+7,498315,549663,orca_math,"there are 6 people in the elevator . their average weight is 154 lbs . another person enters the elevator , and increases the average weight to 151 lbs . what is the weight of the 7 th person .",133,\text{No solution as stated},wrong,NO_SOLUTION,"\[
+1057 - 924 = 133 \text{ lbs}
+\]
+Step 4: But the average went from 154 lbs to 151 lbs, so it decreased, not increased. For the average to increase, the 7th person would need to weigh more than 154 lbs. Thus the stated conditions contradict each other. If “increases” were a typo for “decreases,” the answer would be 133 lbs, but as stated there is no valid solution.
+PROBLEM_STATUS: NO_SOLUTION
+\[
+\boxed{\text{No solution as stated}}
+\]",133\text{ lbs},correct,OK,"   \[
+   1057-924=133\text{ lbs}.
+   \]
+(The wording should say the average **decreases** to 151 lbs, but the numerical conditions give a unique answer.)
+PROBLEM_STATUS: OK
+\[
+\boxed{133\text{ lbs}}
+\]",\text{No solution under the literal wording; }133\text{ lb if “increases” is intended to mean “changes/decreases” to }151\text{ lb},wrong,NO_SOLUTION,"\]
+Thus the seventh person would weigh
+\[
+1057-924=133\text{ lb}.
+\]
+However, \(133<154\), so this person makes the average decrease to \(151\) lb, not increase to \(151\) lb. Hence the wording “increases the average weight to 151” contradicts the numbers.
+PROBLEM_STATUS: NO_SOLUTION
+\boxed{\text{No solution under the literal wording; }133\text{ lb if “increases” is intended to mean “changes/decreases” to }151\text{ lb}}",
+8,500804,571828,orca_math,"Pipe A and Pipe B fill water into a tank, at a rate of 200 L/min and 50 L/min. Pipe C drains at a rate of 25 L/min. Pipe A is open for 1 min and closed, then Pipe B is open for 2 min and closed. Further, the Pipe C is opened and drained for another 2 min. This process is repeated until the tank is filled. It takes 100 minutes to fill the tank. What is the capacity of the tank?",5000,\text{No such capacity exists},wrong,NO_SOLUTION,"- after Pipe B for 2 min: \(4950+100=5050\) L at \(t=98\);
+- after Pipe C drains for 2 min: \(5050-50=5000\) L at \(t=100\).
+If the capacity were \(5000\) L, the tank would first reach \(5000\) L during Pipe B, at \(t=97\), not at \(t=100\). If the capacity is less than \(5000\), it fills earlier; if it is between \(5000\) and \(5050\), it also fills before \(t=100\); if it is greater than \(5050\), it is not reached by \(t=100\).
+Thus the naive \(5000\) L answer ignores that the tank reaches capacity before the final draining phase. No capacity gives a first filling time of exactly \(100\) min.
+PROBLEM_STATUS: NO_SOLUTION
+\[
+\boxed{\text{No such capacity exists}}
+\]",\text{No tank capacity is consistent with a filling time of }100\text{ minutes},wrong,NO_SOLUTION,"Pipe A then raises this to \(4950\) L at \(96\) minutes. During Pipe B’s operation, the level reaches \(5050\) L at \(98\) minutes, just before draining begins.
+- If the capacity is at most \(5050\) L, the tank fills by \(98\) minutes or earlier.
+- If the capacity exceeds \(5050\) L, it cannot be full at \(100\) minutes, because draining reduces the level to \(5000\) L by then.
+In particular, the naive calculation \(20\cdot250=5000\) L is inconsistent: a \(5000\)-L tank would fill after only \(1\) minute of Pipe B’s final operation, at \(97\) minutes, not \(100\) minutes.
+PROBLEM_STATUS: NO_SOLUTION
+\[
+\boxed{\text{No tank capacity is consistent with a filling time of }100\text{ minutes}}
+\]",\text{No solution; the stated 100-minute filling time is inconsistent with the given sequence and rates.},wrong,NO_SOLUTION,"- From 95–96 min, Pipe A raises the volume to \(4950\) L.
+- From 96–98 min, Pipe B raises it to \(5050\) L.
+- From 98–100 min, Pipe C reduces it to \(5000\) L.
+Therefore a 5000 L tank would actually become full at 97 minutes, while Pipe B is still filling it, not at 100 minutes. More generally, any capacity up to 5050 L is reached before or by 98 minutes, and any larger capacity is not full at 100 minutes. Since 98–100 minutes is a draining interval, no capacity can first become full exactly at 100 minutes.
+PROBLEM_STATUS: NO_SOLUTION
+\[
+\boxed{\text{No solution; the stated 100-minute filling time is inconsistent with the given sequence and rates.}}
+\]",
+9,501792,553778,orca_math,The sides of a rectangular park are in the ratio 3 : 2 and its area is 2400 sq m. The cost of fencing it at a certain price per meter is $100. What is the cost of fencing per meter in ps?,50,50\text{ ps},correct,OK,"Cost per meter:
+\[
+\frac{10000}{200}=50\text{ ps}
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{50\text{ ps}}
+\]",50\text{ ps per metre},correct,OK,"   \[
+   \frac{100}{200}=0.5\text{ rupee per metre}
+   \]
+   Since \(1\) rupee \(=100\) paise, the rate is \(0.5\times100=50\) paise per metre.
+PROBLEM_STATUS: OK
+\[
+\boxed{50\text{ ps per metre}}
+\]",\text{Cannot be determined uniquely as stated; requires a dollar–rupee conversion. It would be }50\text{ ps only if “\$” was intended to mean rupees.},wrong,INSUFFICIENT_CONDITIONS,"\frac{100}{200}=0.5\text{ dollars per metre},
+\]
+i.e. \(50\) U.S. cents per metre.
+However, “ps” appears to mean paise, a subunit of rupees. Converting dollars to paise requires an exchange rate, which is not supplied. If the “\$” was actually intended to denote rupees, then \(0.5\) rupee equals \(50\) paise, but that is an extra assumption.
+PROBLEM_STATUS: INSUFFICIENT_CONDITIONS
+\[
+\boxed{\text{Cannot be determined uniquely as stated; requires a dollar–rupee conversion. It would be }50\text{ ps only if “\$” was intended to mean rupees.}}
+\]",
+10,501964,588804,orca_math,a train of length 250 m crosses a bridge of length 150 m in 20 seconds . what is the speed of train ?,20,20\ \text{m/s} = 72\ \text{km/h},correct,OK,"Step 4: Converting to km/h:  
+\[
+20 \times \frac{18}{5} = 72\text{ km/h}
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{20\ \text{m/s} = 72\ \text{km/h}}
+\]",20\text{ m/s }(72\text{ km/h}),wrong,OK,"\[
+\text{Speed}=\frac{400}{20}=20\text{ m/s}
+\]
+Converting to km/h: \(20\times 3.6=72\text{ km/h}\).
+PROBLEM_STATUS: OK
+\[
+\boxed{20\text{ m/s }(72\text{ km/h})}
+\]",20\ \text{m/s}=72\ \text{km/h},correct,OK,"Converting to kilometers per hour:
+\[
+20\times\frac{18}{5}=72\text{ km/h}
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{20\ \text{m/s}=72\ \text{km/h}}
+\]",
+11,502300,554395,orca_math,Tabby is training for a triathlon. She swims at a speed of 1 mile per hour. She runs at a certain speed. Her average speed for these two events is 4 miles per hour. What is her running speed?,7,7\text{ miles per hour},correct,OK,"\frac{1+r}{2}=4.
+\]
+So
+\[
+1+r=8 \quad\Rightarrow\quad r=7.
+\]
+PROBLEM_STATUS: OK
+\boxed{7\text{ miles per hour}}",7\text{ miles per hour},correct,OK,"\[
+1+r=8 \quad\Rightarrow\quad r=7.
+\]
+Check: \(\frac{1+7}{2}=4\), as required.
+PROBLEM_STATUS: OK
+\[
+\boxed{7\text{ miles per hour}}
+\]",\text{Running speed cannot be uniquely determined; every }r>4\text{ mph is possible. (It is 7 mph only if the two events take equal times.)},wrong,INSUFFICIENT_CONDITIONS,"\]
+A positive solution requires \(q>3\), and equivalently
+\[
+q=\frac{3r}{r-4},
+\]
+which is possible for every \(r>4\). Thus the running speed is not determined unless a distance or time ratio is specified. For example, if the two events take equal times, then \(r=7\) mph; if they have equal distances, no positive running speed works. The value \(7\) comes specifically from equal event durations, not merely from the stated average.
+PROBLEM_STATUS: INSUFFICIENT_CONDITIONS
+\boxed{\text{Running speed cannot be uniquely determined; every }r>4\text{ mph is possible. (It is 7 mph only if the two events take equal times.)}}",
+12,502699,661875,orca_math,"a man saves 20 % of his monthly salary . if an account of dearness of things he is to increase his monthly expenses by 20 % , he is only able to save rs . 260 per month . what is his monthly salary ?",6500,\text{Rs. }6500,wrong,OK,"\[
+S = \frac{260}{0.04} = 6500
+\]
+Check: initial expenses \(= 5200\); after a \(20\%\) increase, expenses \(= 6240\); savings \(= 6500 - 6240 = 260\).
+PROBLEM_STATUS: OK
+\[
+\boxed{\text{Rs. }6500}
+\]","\text{Rs. }6{,}500",wrong,OK,"4. Since these savings equal Rs. \(260\):
+   \[
+   0.04x=260 \quad\Rightarrow\quad x=\frac{260}{0.04}=6500
+   \]
+PROBLEM_STATUS: OK
+\[
+\boxed{\text{Rs. }6{,}500}
+\]",\text{Rs. }6500,wrong,OK,"  \]
+  \[
+  S = \frac{260}{0.04} = 6500
+  \]
+PROBLEM_STATUS: OK
+\[
+\boxed{\text{Rs. }6500}
+\]",
+13,505039,623492,orca_math,"Pipe A can fill a tank in some minutes. Pipe B can fill the same tank 5 times faster than Pipe A. If both the pipes are connected to the tank so that they fill the tank simultaneously, it takes 4.571428571428571 minutes for the empty tank to overflow. How long does it take for Pipe A to fill the tank alone?",27.43,"\frac{192}{7}\text{ minutes},\ 32\text{ minutes}",wrong,MULTIPLE_ANSWERS,"2. If it means “faster by 5 times Pipe A’s rate,” then Pipe B is \(6\) times as fast, so Pipe B’s rate is \(6/t_A\), and the combined rate is
+\[
+\frac{1}{t_A}+\frac{6}{t_A}=\frac{7}{t_A}.
+\]
+Thus \(\frac{7}{t_A}=\frac{7}{32}\), giving \(t_A=32\) minutes.
+Since two reasonable interpretations give different answers, the problem is not uniquely determined.
+PROBLEM_STATUS: MULTIPLE_ANSWERS
+\boxed{\frac{192}{7}\text{ minutes},\ 32\text{ minutes}}",\frac{192}{7}\text{ minutes}\approx 27.43\text{ minutes},wrong,OK,"\frac{t}{6}=\frac{32}{7}
+\quad\Longrightarrow\quad
+t=\frac{192}{7}.
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{\frac{192}{7}\text{ minutes}\approx 27.43\text{ minutes}}
+\]",\frac{192}{7}\text{ minutes}\approx 27.4285714286\text{ minutes},wrong,OK,"\[
+\frac1r=6\cdot \frac{32}{7}=\frac{192}{7}\text{ minutes}.
+\]
+This is approximately \(27.43\) minutes, which is the time Pipe A needs alone.
+PROBLEM_STATUS: OK
+\[
+\boxed{\frac{192}{7}\text{ minutes}\approx 27.4285714286\text{ minutes}}
+\]",
+14,507886,624739,orca_math,A lent Rs. 5000 to B for 2 years and Rs. 3000 to C for 4 years on simple interest at the same rate of interest. The rate of interest per annum is 15%. How much interest did A receive in all from both of them?,3300,\text{Rs. }3300,wrong,OK,"\frac{3000 \times 15 \times 4}{100}=1800
+\]
+Total interest received:
+\[
+1500+1800=3300
+\]
+PROBLEM_STATUS: OK
+\(\boxed{\text{Rs. }3300}\)",\text{Rs. }3300,wrong,OK,"3. **Total interest received:**
+\[
+1500+1800=\text{Rs. }3300
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{\text{Rs. }3300}
+\]",\text{Rs. }3300,wrong,OK,"Total interest received:
+\[
+I_B+I_C=1500+1800=3300
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{\text{Rs. }3300}
+\]",
+15,511486,567017,orca_math,"A bus covered a distance of 250 km, partly at an average speed of 40 kmph and partly at 60 kmph. If the distance covered at 40 kmph is 148 km, how long did the entire journey take?",5.4,5.4\text{ hours} = 5\text{ h }24\text{ min},correct,OK,"\[
+0.4 \text{ hours} = 0.4 \times 60 = 24 \text{ minutes}
+\]
+So the entire journey took \(5\) hours \(24\) minutes.
+PROBLEM_STATUS: OK
+\[
+\boxed{5.4\text{ hours} = 5\text{ h }24\text{ min}}
+\]",5.4\text{ hours }(5\text{ hours }24\text{ minutes}),wrong,OK,"Thus, the total journey time is:
+\[
+3.7+1.7=5.4\text{ hours}=5\text{ hours }24\text{ minutes}.
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{5.4\text{ hours }(5\text{ hours }24\text{ minutes})}
+\]",5.4\text{ hours (or }5\text{ hours }24\text{ minutes)},correct,OK,"\frac{102}{60}=1.7\text{ hours}
+\]
+Total time:
+\[
+3.7+1.7=5.4\text{ hours}=5\text{ hours }24\text{ minutes}.
+\]
+PROBLEM_STATUS: OK
+\boxed{5.4\text{ hours (or }5\text{ hours }24\text{ minutes)}}",
+16,516420,592986,orca_math,"Bill made a profit of 10% by selling a product. If he had purchased that product for 10% less and sold it at a profit of 30%, he would have received a certain amount more. His original selling price was $1099.999999999999. How much more would he have received?",\$70,\$69.9999999999999363636\ldots\;(\approx \$70),correct,OK,"\[
+\frac{7}{110}(1099.999999999999)
+=70-\frac{7}{110000000000000}
+=69.9999999999999363636\ldots
+\]
+So, taking the given decimal exactly, he would have received about \(\$70\) more.
+PROBLEM_STATUS: OK
+\boxed{\$69.9999999999999363636\ldots\;(\approx \$70)}",\$70.00,correct,OK,"   \[
+   1.17C-1.10C=0.07C\approx 0.07(1000)=70.
+   \]
+   Using the given decimal exactly gives \(69.999999999999936\ldots\), which is **\$70.00** to the nearest cent.
+PROBLEM_STATUS: OK
+\[
+\boxed{\$70.00}
+\]",\$69.99999999999993636\ldots\ \text{more}\approx \$70.00\text{ more},wrong,OK,"=70-\frac{7}{110\cdot10^{12}}
+=69.99999999999993636\ldots
+\]
+dollars. To conventional currency precision this is \(\$70.00\).
+PROBLEM_STATUS: OK
+\[
+\boxed{\$69.99999999999993636\ldots\ \text{more}\approx \$70.00\text{ more}}
+\]",
+17,517143,584482,orca_math,"a sports equipment store sold ping pong rackets for a total of $ 588 . if the average ( arithmetic mean ) price of a pair of rackets is $ 9.8 , how many pairs were sold ?",60,"30, 60",wrong,MULTIPLE_ANSWERS,"\[
+N=\frac{588}{19.6}=30.
+\]
+Both interpretations are plausible and give different answers, so the problem is not uniquely determined as stated.
+PROBLEM_STATUS: MULTIPLE_ANSWERS
+\[
+\boxed{30, 60}
+\]",60,correct,OK,"\]
+**Step 3:** Compute the division:
+\[
+\frac{588}{9.8} = \frac{5880}{98} = 60
+\]
+**Step 4:** Check: \(60 \times 9.8 = 588\), which matches the total sales. ✓
+PROBLEM_STATUS: OK
+\boxed{60}",60,correct,OK,"\[
+9.8n=588 \quad\Rightarrow\quad n=\frac{588}{9.8}=60.
+\]
+Thus, 60 pairs were sold.
+PROBLEM_STATUS: OK
+\[
+\boxed{60}
+\]",
+18,518548,624692,orca_math,Two trains are moving in opposite directions with speeds of 110 km/hr and 90 km/hr respectively. Their lengths are 1.10 km and 0.9 km respectively. How long does it take for the slower train to cross the faster train?,0.6,36\text{ seconds},wrong,OK,"Step 4: Convert hours to seconds:
+\[
+0.01\times 3600=36\text{ seconds}
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{36\text{ seconds}}
+\]",36\ \text{seconds},wrong,OK,"   \[
+   t=\frac{2.00}{200}=0.01\ \text{hr}
+   =0.01\times3600=36\ \text{seconds}.
+   \]
+PROBLEM_STATUS: OK
+\[
+\boxed{36\ \text{seconds}}
+\]",36\ \text{seconds},wrong,OK,"Converting to seconds:
+\[
+0.01 \times 3600 = 36\ \text{seconds}.
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{36\ \text{seconds}}
+\]",
+19,536324,612974,orca_math,"If the sales tax reduced from 3 1/2% to 3 1/3%, then a person who purchases an article saves Rs. 18. What is the market price of the article?",10588.24,10800,wrong,OK,"\]
+\[
+M=18\times 600=10800
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{10800}
+\]","\text{Rs. }10{,}800",wrong,OK,"\frac{x}{600}=18
+\quad\Rightarrow\quad
+x=18\times600=10{,}800.
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{\text{Rs. }10{,}800}
+\]",\text{Rs. }10800,wrong,OK,"\[
+P=18\times 600=10800.
+\]
+So the market price is Rs. 10,800.
+PROBLEM_STATUS: OK
+\[
+\boxed{\text{Rs. }10800}
+\]",
+20,615710,824839,synthetic_math,"$A, B, C, D,$ and $E$ are collinear in that order such that $AB = BC = 1, CD = 3,$ and $DE = 8$. If $P$ can be any point in space, what is the smallest possible value of $AP^2 + BP^2 + CP^2 + DP^2 + EP^2$?",88.2,\frac{554}{5},wrong,OK,"\[
+5\left(x-\frac{21}{5}\right)^2+5y^2+5z^2+\frac{554}{5}.
+\]
+This is minimized when \(P=\left(\frac{21}{5},0,0\right)\), giving minimum \(\frac{554}{5}\).
+PROBLEM_STATUS: OK
+\[
+\boxed{\frac{554}{5}}
+\]",\frac{554}{5},wrong,OK,"S_{\min}=199-\frac{42^2}{4\cdot5}
+=199-\frac{441}{5}
+=\frac{554}{5}.
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{\frac{554}{5}}
+\]",\frac{554}{5},wrong,OK,"=199-\frac{441}{5}
+=\frac{995-441}{5}
+=\frac{554}{5}.
+\]
+PROBLEM_STATUS: OK
+\[
+\boxed{\frac{554}{5}}
+\]",
+21,616690,838696,synthetic_math,"In a sequence of positive integers, each term after the first is $\frac{1}{4}$ of the sum of the term that precedes it and the term that follows it in the sequence. What is the 6th term of this sequence if the 1st term is 3 and the 5th term is 43?",129,\text{No such sequence exists},wrong,NO_SOLUTION,"\[
+56x-45=43 \implies 56x=88 \implies x=\frac{11}{7}.
+\]
+But the sequence is required to consist of positive integers, so \(a_2=x\) must be an integer. This is impossible. Therefore no such sequence exists, and there is no valid 6th term.
+PROBLEM_STATUS: NO_SOLUTION
+\[
+\boxed{\text{No such sequence exists}}
+\]",\text{No solution — no such sequence of positive integers exists},wrong,NO_SOLUTION,"\]
+But \(x=a_2\) must be a **positive integer**, and \(\frac{11}{7}\) is not an integer. Equivalently, for integer \(x\), \(a_5=56x-45\) can only be \(11,67,123,\dots\) when \(a_1=3\) — never \(43\).
+(Formally continuing without the integer requirement gives \(a_4=\frac{81}{7}\) and \(a_6=4(43)-\frac{81}{7}=\frac{1123}{7}\), but these are not integers, so they do not satisfy the problem’s hypotheses.)
+Thus no sequence of positive integers satisfies all the given conditions, so there is no valid sixth term.
+PROBLEM_STATUS: NO_SOLUTION
+\[
+\boxed{\text{No solution — no such sequence of positive integers exists}}
+\]",\text{No solution},wrong,NO_SOLUTION,"\[
+56x-45=43 \quad\Longrightarrow\quad 56x=88 \quad\Longrightarrow\quad x=\frac{11}{7}.
+\]
+This is not a positive integer, contradicting the requirement that all terms be positive integers. Thus no such sequence exists.
+PROBLEM_STATUS: NO_SOLUTION
+\[
+\boxed{\text{No solution}}
+\]",
+22,618243,833010,synthetic_math,"Four positive integers $A$, $B$, $C$, and $D$ have a sum of 40. If $A+3 = B-3 = C \times 3 = D \div 3$, what is the value of the product $A \times B \times C \times D$?",2666.25,\text{No solution},wrong,NO_SOLUTION,"\]
+The constants cancel, leaving:
+\[
+16C=40 \implies C=\frac{40}{16}=\frac{5}{2}.
+\]
+But \(C\) is supposed to be a positive integer, so this is impossible. Therefore no such four positive integers exist, and the product is undefined.
+PROBLEM_STATUS: NO_SOLUTION
+\(\boxed{\text{No solution}}\)",\text{No solution},wrong,NO_SOLUTION,"\[
+A=\frac92,\qquad B=\frac{21}{2},\qquad C=\frac52,\qquad D=\frac{45}{2}.
+\]
+Although these values satisfy the equations and have sum \(40\), none is an integer. Thus the requirement that \(A,B,C,D\) be positive integers cannot be satisfied, so no valid product exists.
+PROBLEM_STATUS: NO_SOLUTION
+\[
+\boxed{\text{No solution}}
+\]",\text{No solution},wrong,NO_SOLUTION,"\quad\Longrightarrow\quad
+k=\frac{15}{2}=7.5.
+\]
+This would give \(A=4.5\), \(B=10.5\), \(C=2.5\), and \(D=22.5\), none of which are integers. Hence no four positive integers satisfy the conditions.
+PROBLEM_STATUS: NO_SOLUTION
+\[
+\boxed{\text{No solution}}
+\]",
+23,619245,824266,synthetic_math,The number 1320 is the product of two consecutive integers and is also the product of three consecutive integers. What is the sum of those five integers?,106,\text{No such sum exists},wrong,NO_SOLUTION,"m^3+3m^2+2m-1320=(m-10)(m^2+13m+132),
+\]
+and the quadratic has discriminant \(169-528=-359<0\), so the only integer triple is \(10,11,12\).
+However, since the required pair of consecutive integers does not exist, there are no five integers whose sum can be formed.
+PROBLEM_STATUS: NO_SOLUTION
+\[
+\boxed{\text{No such sum exists}}
+\]",\text{No solution},wrong,NO_SOLUTION,"72^2=5184<5281<5329=73^2,
+\]
+so \(5281\) is not a perfect square. Thus no such pair of consecutive integers exists.
+Although \(1320=10\cdot11\cdot12\), the two-integer condition is impossible, so the requested five integers and their sum do not exist.
+PROBLEM_STATUS: NO_SOLUTION
+\[
+\boxed{\text{No solution}}
+\]",\text{No solution},wrong,NO_SOLUTION,"35\cdot 36=1260,\qquad 36\cdot 37=1332,
+\]
+so no two consecutive integers multiply to 1320. Negative consecutive pairs cannot work either, since their product would still need magnitude 1320 and the same factorization issue applies.
+Therefore the stated premise is impossible, and there are no five integers whose sum can be found.
+PROBLEM_STATUS: NO_SOLUTION
+\[
+\boxed{\text{No solution}}
+\]",
+24,623355,821629,synthetic_math,"For the quadrilateral shown, how many different whole numbers could be the length of the diagonal represented by the dashed line?
+
+[asy]
+draw((0,0)--(6,6)--(13,2)--(8,-7)--cycle,linewidth(0.7));
+draw((0,0)--(13,2),dashed);
+label(""9"",(3,3),NW);
+label(""11"",(9.5,4),NE);
+label(""15"",(10.5, -2.5),SE);
+label(""13"",(4,-2.5),SW);
+[/asy]",17,13,wrong,OK,"\]
+So \(d>\sqrt{512/11}\approx 6.82\), meaning the whole number \(d\) must be at least \(7\). Combining with \(d<20\),
+\[
+d=7,8,\dots,19,
+\]
+which gives \(13\) possible whole numbers.
+PROBLEM_STATUS: OK
+\boxed{13}",17,correct,OK,"(The lower bound 2 comes from both triangles; the upper bound 20 is the stricter of 20 and 28.)
+The inequalities must be **strict**, since equality would collapse a triangle into a straight segment, which cannot form a quadrilateral.
+## Counting Whole Numbers
+The whole number values of $d$ are:
+$$3, 4, 5, \ldots, 19$$
+That gives $19 - 3 + 1 = 17$ possible lengths. Each such value genuinely works, since both triangles can be formed and joined along the diagonal to make the quadrilateral.
+PROBLEM_STATUS: OK
+\boxed{17}",13,wrong,OK,"\[
+7,8,9,\ldots,19,
+\]
+which is \(19-7+1=13\) values.
+PROBLEM_STATUS: OK
+\[
+\boxed{13}
+\]",
+25,634329,883085,synthetic_math,"Given that $n$ is a positive integer, and given that $\mathop{\text{lcm}}[40, n] = 120$ and $\mathop{\text{lcm}}[n, 45] = 180$, what is $n$?",12,"12, 60",wrong,MULTIPLE_ANSWERS,"or
+\[
+n=2^2\cdot 3\cdot 5=60.
+\]
+PROBLEM_STATUS: MULTIPLE_ANSWERS
+\[
+\boxed{12, 60}
+\]","12, 60",wrong,MULTIPLE_ANSWERS,"\]
+\[
+\operatorname{lcm}(12,45)=\operatorname{lcm}(60,45)=180.
+\]
+PROBLEM_STATUS: MULTIPLE_ANSWERS
+\[
+\boxed{12, 60}
+\]","12,\ 60",wrong,MULTIPLE_ANSWERS,"\[
+n=2^2\cdot3\cdot5^b,\qquad b\in\{0,1\}.
+\]
+Thus \(n=12\) or \(n=60\), and both satisfy the equations.
+PROBLEM_STATUS: MULTIPLE_ANSWERS
+\[
+\boxed{12,\ 60}
+\]",

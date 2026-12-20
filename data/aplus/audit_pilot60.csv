@@ -1,0 +1,83 @@
+family_id,j,i,role,pid,source,answer,answer_kind,text
+6718,8517,8512,i,8512,olympiads,\frac{1012}{3033},分数,"3. Let $p(x)=x^{2}+3 x+2$. Compute the product
+
+$$
+\left(1-\frac{2}{p(1)}\right) \cdot\left(1-\frac{2}{p(2)}\right) \cdot\left(1-\frac{2}{p(3)}\right) \cdots\left(1-\frac{2}{p(2021)}\right)
+$$"
+15349,19671,19628,i,19628,olympiads,832040,整数,"3. (7 points) Four mole burrows $A, B, C, D$ are connected sequentially by three tunnels. Each minute, the mole runs through a tunnel to one of the adjacent burrows. In how many ways can the mole get from burrow $A$ to $C$ in 30 minutes?
+
+![](https://cdn.mathpix.com/cropped/2024_05_06_d5d5613c0f147d056827g-02.jpg?height=109&width=834&top_left_y=285&top_left_x=608)"
+174786,794283,789777,i,789777,synthetic_math,64,整数,How many perfect squares are there between 50 and 5000?
+177821,779708,199530,i,199530,amc_aime,230,整数,"Let $ABCD$ and $BCFG$ be two faces of a cube with $AB=12$. A beam of light emanates from vertex $A$ and reflects off face $BCFG$ at point $P$, which is 7 units from $\overline{BG}$ and 5 units from $\overline{BC}$. The beam continues to be reflected off the faces of the cube. The length of the light path from the time it leaves point $A$ until it next reaches a vertex of the cube is given by $m\sqrt{n}$, where $m$ and $n$ are integers and $n$ is not divisible by the square of any prime. Find $m+n$."
+177853,869481,825463,j,869481,synthetic_math,1.0309 \times 10^2,有限小数,"Given that $\log_{10} \sin x + \log_{10} \cos x = -2$ and that $\log_{10} (\sin x + \cos x) = \frac{1}{3} (\log_{10} n - 2),$ find $n.$"
+229479,811403,763397,i,763397,synthetic_math,316,整数,"Consider the set of points that are inside or within one unit of a rectangular parallelepiped (box) that measures $2$ by $3$ by $4$ units. Given that the volume of this set is $\frac{m + n\pi}{p},$ where $m, n,$ and $p$ are positive integers, and $n$ and $p$ are relatively prime, find $m + n + p.$"
+242296,861350,756340,i,756340,synthetic_math,1,整数,The three-digit positive integer $M$ has a ones digit of 5. What is the probability that $M$ is divisible by 5? Express your answer as a common fraction.
+495360,548854,546487,i,546487,orca_math,6,整数,"a 21 cm long wire is to be cut into two pieces so that one piece will be 2 / 5 th of the other , how many centimeters will the shorter piece be ?"
+496990,616442,598750,i,598750,orca_math,"\$57,936",整数,"John and Ingrid pay 30% and 40% tax annually, respectively. John makes a certain amount of money and Ingrid makes $72,000. Their combined tax rate is 35.54%. How much money does John make?"
+497234,675309,552974,j,675309,orca_math,3744,整数,there were two candidates in an election . winner candidate received 52 % of votes and won the election by 288 votes . find the number of votes casted to the winning candidate ?
+497343,599354,548567,j,599354,orca_math,3,整数,"Jonathan can type a 10-page document in 40 minutes, Susan can type it in some minutes, and Jack can type it in 24 minutes. Working together, it takes them 10 minutes to type the same document. How much time does it take Susan to type the document alone?"
+498219,617289,549647,i,549647,orca_math,18,整数,Rahim bought 65 books for Rs. 1150 from one shop and 50 books for Rs. 920 from another. What is the average price he paid per book?
+498315,681617,549663,i,549663,orca_math,133,整数,"there are 6 people in the elevator . their average weight is 154 lbs . another person enters the elevator , and increases the average weight to 151 lbs . what is the weight of the 7 th person ."
+498557,586278,582708,j,586278,orca_math,400,整数,"in a certain boys camp , 20 % of the total boys are from school a and 30 % of those study science . if there are 56 boys in the camp that are from school a but do not study science then what is the total number of boys in the camp ?"
+499367,598380,581963,j,598380,orca_math,2700,整数,"An art gallery has only paintings and sculptures. Currently, 1/3 of the pieces of art are displayed, and 1/6 of the pieces on display are sculptures. If 1/3 of the pieces not on display are paintings, and 1200 sculptures are not on display, how many pieces of art does the gallery have?"
+499514,581959,555400,j,581959,orca_math,200,整数,A train of a certain length can cross an electric pole in 20 sec with a speed of 36 km/h. What is the length of the train?
+499607,594366,561796,i,561796,orca_math,0.001,有限小数,"when magnified 1,000 times by an electron microscope , the image of a certain circular piece of tissue has a diameter of 1 centimeter . the actual diameter of the tissue , in centimeters , is"
+500804,606007,571828,i,571828,orca_math,5000,整数,"Pipe A and Pipe B fill water into a tank, at a rate of 200 L/min and 50 L/min. Pipe C drains at a rate of 25 L/min. Pipe A is open for 1 min and closed, then Pipe B is open for 2 min and closed. Further, the Pipe C is opened and drained for another 2 min. This process is repeated until the tank is filled. It takes 100 minutes to fill the tank. What is the capacity of the tank?"
+501025,676155,552846,j,676155,orca_math,5,整数,"The sides of a square region, measured to the nearest centimeter, are some length. The least possible value of the actual area of the square region is 20.25. What is the length of the sides of the square region to the nearest centimeter?"
+501481,670901,565860,j,670901,orca_math,58.9,有限小数,"The average weight of a class of 20 boys was calculated to be 58.4 kgs, and it was later found that one weight was misread as 56 kg instead of 66 kg. What is the correct average weight of the class?"
+501792,570175,553778,i,553778,orca_math,50,整数,The sides of a rectangular park are in the ratio 3 : 2 and its area is 2400 sq m. The cost of fencing it at a certain price per meter is $100. What is the cost of fencing per meter in ps?
+501964,588804,578917,j,588804,orca_math,20,整数,a train of length 250 m crosses a bridge of length 150 m in 20 seconds . what is the speed of train ?
+502300,564189,554395,i,554395,orca_math,7,整数,Tabby is training for a triathlon. She swims at a speed of 1 mile per hour. She runs at a certain speed. Her average speed for these two events is 4 miles per hour. What is her running speed?
+502699,661875,606512,j,661875,orca_math,6500,整数,"a man saves 20 % of his monthly salary . if an account of dearness of things he is to increase his monthly expenses by 20 % , he is only able to save rs . 260 per month . what is his monthly salary ?"
+504582,568677,557349,j,568677,orca_math,70,整数,"the cross - section of a water channel is a trapezium in shape . if the channel is 12 meters wide at the top and 8 meters wide at the bottom and the area of cross - section is 700 square meters , what is the depth of the channel ( in meters ) ?"
+505039,623492,618330,j,623492,orca_math,27.43,有限小数,"Pipe A can fill a tank in some minutes. Pipe B can fill the same tank 5 times faster than Pipe A. If both the pipes are connected to the tank so that they fill the tank simultaneously, it takes 4.571428571428571 minutes for the empty tank to overflow. How long does it take for Pipe A to fill the tank alone?"
+507761,689222,677388,i,677388,orca_math,25,整数,Two cyclists start from the same place in opposite directions. One is going towards north at 10 kmph and the other is going towards south at a certain speed. They take 1.4285714285714286 hours to be 50 km apart. What is the speed of the cyclist going towards south?
+507886,624739,561837,j,624739,orca_math,3300,整数,A lent Rs. 5000 to B for 2 years and Rs. 3000 to C for 4 years on simple interest at the same rate of interest. The rate of interest per annum is 15%. How much interest did A receive in all from both of them?
+507917,639426,561877,j,639426,orca_math,216,整数,"A cube has a certain volume. If a similar cube is twice as long, twice as wide, and twice as high, then the volume, in cubic feet, of such cube is 1728. What is the volume of the original cube in cubic feet?"
+509066,668088,579768,j,668088,orca_math,22.5,有限小数,a trained covered x km at 30 kmph and another 2 x km at 20 kmph . find the average speed of the train in covering the entire 3 x km .
+509150,691352,563771,i,563771,orca_math,69,整数,"a drink vendor has 40 liters of maaza , 144 liters of pepsi and 368 liters of sprite . he wants to pack them in cans , so that each can contains the same number of liters of a drink , and does n ' t want to mix any two drinks in a can . what is the least number of cans required ?"
+510003,597017,575768,j,597017,orca_math,\$35,整数,"A pet store regularly sells pet food at a discount of 10 percent to 30 percent from the manufacturer's suggested retail price. If during a sale, the store discounts an additional 20 percent from the discount price, the lowest possible price of a container of pet food that had a certain manufacturer's suggested retail price is $19.6. What is the manufacturer's suggested retail price?"
+510847,637301,566062,i,566062,orca_math,28,整数,"If a is thrice as fast as b and together they can do a work in 21 days, in how many days can a alone do the work?"
+511164,587255,566526,i,566526,orca_math,7,整数,"Ram, who is half as efficient as Krish, will take 21 days to complete a task if he worked alone. If Ram and Krish worked together, how long will they take to complete the task?"
+511486,587858,567017,i,567017,orca_math,5.4,有限小数,"A bus covered a distance of 250 km, partly at an average speed of 40 kmph and partly at 60 kmph. If the distance covered at 40 kmph is 148 km, how long did the entire journey take?"
+514182,664819,571056,j,664819,orca_math,30,整数,"Amit can do a work in 15 days, and Ananthu can do the same work in some days. Amit started the work and left after 3 days. Ananthu took over and completed the work. The total work was completed in 27 days. In how many days can Ananthu do the work?"
+516420,592986,574518,j,592986,orca_math,\$70,整数,"Bill made a profit of 10% by selling a product. If he had purchased that product for 10% less and sold it at a profit of 30%, he would have received a certain amount more. His original selling price was $1099.999999999999. How much more would he have received?"
+517143,584482,575676,j,584482,orca_math,60,整数,"a sports equipment store sold ping pong rackets for a total of $ 588 . if the average ( arithmetic mean ) price of a pair of rackets is $ 9.8 , how many pairs were sold ?"
+518548,624692,598023,j,624692,orca_math,0.6,有限小数,Two trains are moving in opposite directions with speeds of 110 km/hr and 90 km/hr respectively. Their lengths are 1.10 km and 0.9 km respectively. How long does it take for the slower train to cross the faster train?
+535432,634159,607731,j,634159,orca_math,8,整数,A football team lost 5 yards and then gained some yards. The team's progress is 3 yards. How many yards did the team gain?
+535943,680953,608714,i,608714,orca_math,11,整数,A certain number of boys meet at a reunion and each boy shakes hands exactly once with each of the others. The total number of handshakes is 55. How many boys were at the reunion?
+536324,612974,609407,j,612974,orca_math,10588.24,有限小数,"If the sales tax reduced from 3 1/2% to 3 1/3%, then a person who purchases an article saves Rs. 18. What is the market price of the article?"
+612916,848363,845728,j,848363,synthetic_math,\frac{1}{42},分数,"Eleven people sit down at random seats around a round table. Five of them are math majors, three are physics majors, and the remaining three are chemistry majors. What is the probability that all five math majors sit in consecutive seats?"
+614819,858038,800993,j,858038,synthetic_math,3.15,有限小数,"Given that 0.75 liters is approximately 1.575 pints, how many pints are in 1.5 liters? Express your answer as a decimal."
+615710,824839,785457,j,824839,synthetic_math,88.2,有限小数,"$A, B, C, D,$ and $E$ are collinear in that order such that $AB = BC = 1, CD = 3,$ and $DE = 8$. If $P$ can be any point in space, what is the smallest possible value of $AP^2 + BP^2 + CP^2 + DP^2 + EP^2$?"
+616690,838696,743361,j,838696,synthetic_math,129,整数,"In a sequence of positive integers, each term after the first is $\frac{1}{4}$ of the sum of the term that precedes it and the term that follows it in the sequence. What is the 6th term of this sequence if the 1st term is 3 and the 5th term is 43?"
+616748,850196,800294,i,800294,synthetic_math,27,整数,Let $a$ and $b$ be positive real numbers such that $6a + 8b = 72.$ Find the maximum value of $ab.$
+616938,792772,743669,i,743669,synthetic_math,110^\circ,整数,"What is the value of $x$ in the plane figure shown?
+
+[asy]
+pair A;
+draw(dir(40)--A); draw(dir(200)--A); draw(dir(300)--A);
+label(""$140^{\circ}$"",A,dir(120)); label(""$x^{\circ}$"",A,dir(250)); label(""$x^{\circ}$"",A,dir(350));
+[/asy]"
+617058,831777,743824,j,831777,synthetic_math,\frac{5}{12},分数,Suppose we roll a standard fair 12-sided die. What is the probability that a prime number is rolled?
+618243,833010,745339,j,833010,synthetic_math,2666.25,有限小数,"Four positive integers $A$, $B$, $C$, and $D$ have a sum of 40. If $A+3 = B-3 = C \times 3 = D \div 3$, what is the value of the product $A \times B \times C \times D$?"
+619245,824266,746651,j,824266,synthetic_math,106,整数,The number 1320 is the product of two consecutive integers and is also the product of three consecutive integers. What is the sum of those five integers?
+619626,749368,747184,i,747184,synthetic_math,157,整数,What is the greatest prime factor of $5^8 + 10^5$?
+621717,879224,750194,j,879224,synthetic_math,72,整数,What is the sum of all positive integer values of \( n \) such that \( \frac{n + 30}{n} \) is an integer?
+622729,846625,822184,j,846625,synthetic_math,-151,整数,"Point $Q$ lies on the line $x = 4$ and is 13 units from the point $(7, -3)$. Find the product of all possible $y$-coordinates that satisfy the given conditions."
+623355,821629,756078,j,821629,synthetic_math,17,整数,"For the quadrilateral shown, how many different whole numbers could be the length of the diagonal represented by the dashed line?
+
+[asy]
+draw((0,0)--(6,6)--(13,2)--(8,-7)--cycle,linewidth(0.7));
+draw((0,0)--(13,2),dashed);
+label(""9"",(3,3),NW);
+label(""11"",(9.5,4),NE);
+label(""15"",(10.5, -2.5),SE);
+label(""13"",(4,-2.5),SW);
+[/asy]"
+623970,852106,826962,j,852106,synthetic_math,\frac{1}{6},分数,"Point $(x,y)$ is randomly picked from the rectangular region with vertices at $(0,0),(3000,0),(3000,3000),$ and $(0,3000)$. What is the probability that $x > 3y$? Express your answer as a common fraction."
+624520,861078,754363,i,754363,synthetic_math,-9,整数,Find the product of the solutions of the equation: $|x| = 3(|x| - 2)$.
+626227,847398,757004,j,847398,synthetic_math,220,整数,"Consider polynomials \( Q(x) \) of degree at most 3, where each coefficient is an element of \( \{0, 1, 2, 3, 4, 5, 6, 7, 8, 9\} \). How many such polynomials satisfy \( Q(1) = 9 \)?"
+634329,883085,791490,j,883085,synthetic_math,12,整数,"Given that $n$ is a positive integer, and given that $\mathop{\text{lcm}}[40, n] = 120$ and $\mathop{\text{lcm}}[n, 45] = 180$, what is $n$?"
+660286,881012,818510,i,818510,synthetic_math,2,整数,"Solve for $x$ in the equation:
+\[\frac{4x^2 - 3x + 2}{x + 2} = 4x - 5.\]"

@@ -1,0 +1,68 @@
+{
+ "script": "scripts/aplus/step2_lists.py",
+ "inputs_sha256": {
+  "data/aplus/split_v1.parquet": "73e5dd17b5145bd1e3d4a987fb290ac529f123d06e14c4942bd8f24b1376357f",
+  "results/aplus/test_pairs_v1.csv": "0e08f3cf7e326a68518a7d41ff469677c30042824d6c91a5a8079ed9240aa384",
+  "results/aplus/dev_pairs_v1.csv": "8784cfae44941cbd44e944b62fa3060a6897b6767bc567d66659214b2d99ef5b",
+  "data/aplus/split_input_v1.parquet": "5533a1ddba1157d001e8f53877af604a874d14cb793c9b7558d325920241e2de",
+  "data/aplus/qualified_pairs_v1.parquet": "cb3a694f8b3f58a0d03e4f066f4b83e806f89316ba52f854960e1520c088ef47",
+  "data/raw/gsm8k_train.parquet": "b3b60ce263eb3b593e96ce7f57eb0b03424f4f3de7a2816ea380116064f6048b"
+ },
+ "gsm8k_like": {
+  "rule": "题组内任一道题和 GSM8K 训练集某道遮数字后相同，或 Jaccard ≥ 0.5",
+  "counts": {
+   "train": [
+    31,
+    36,
+    36
+   ],
+   "dev": [
+    0,
+    0,
+    0
+   ],
+   "test": [
+    0,
+    0,
+    0
+   ]
+  },
+  "jaccard_pairs_rechecked": 145
+ },
+ "presample": {
+  "seed": 20261220,
+  "pool_families": 5308,
+  "families": 100,
+  "problems": 200,
+  "by_source": {
+   "orca_math": 120,
+   "synthetic_math": 71,
+   "olympiads": 8,
+   "amc_aime": 1
+  },
+  "by_answer_kind": {
+   "整数": 160,
+   "有限小数": 26,
+   "分数": 14
+  }
+ },
+ "audit": {
+  "seed": 20261221,
+  "families": 60,
+  "roles": {
+   "j": 35,
+   "i": 25
+  },
+  "by_source": {
+   "orca_math": 35,
+   "synthetic_math": 22,
+   "olympiads": 2,
+   "amc_aime": 1
+  }
+ },
+ "outputs_sha256": {
+  "data/aplus/gsm8k_like_families_v1.csv": "dcd93a2ec97868fcb8193c55c169deece55066242b2ab7d8753ebe6fd79e1d6c",
+  "data/aplus/presample_200.csv": "14655daf1b1e7a928f3a2072d374a036f182581653b8199f9d30bf5cc6b82f65",
+  "data/aplus/audit_pilot60.csv": "5037e660f01f0e93aea06c9970a9fdf2195cd79a245df38143b4641be39e1c18"
+ }
+}
