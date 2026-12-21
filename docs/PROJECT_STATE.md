@@ -1,12 +1,12 @@
 # Math data curation｜项目状态
 
-更新于 2026-12-20。以下路径相对仓库根目录。核对时的本地代码基线为 `180e24f9c3e119ae4a6541cfb9520911ab23de79`（12-19 已推送到 origin/main），切分脚本来自 `eeadf1d`，A+ 第 1 步报告及锁定清单来自 `f505fcb`。「当前问题与结论范围」到「验证范围与待办」描述该快照；12-20 的新决定和进展见「已定决定（12-20，用户确认）」和「12-20 进展」两节。
+更新于 2026-12-21（12-21 的部分由 Claude Code 写，工作区基线 `ff5e942`）。以下路径相对仓库根目录。核对时的本地代码基线为 `180e24f9c3e119ae4a6541cfb9520911ab23de79`（12-19 已推送到 origin/main），切分脚本来自 `eeadf1d`，A+ 第 1 步报告及锁定清单来自 `f505fcb`。「当前问题与结论范围」到「验证范围与待办」描述该快照；12-20 的新决定和进展见「已定决定（12-20，用户确认）」和「12-20 进展」两节，12-21 的见「已定决定（12-21，用户确认）」和「12-21 进展」。
 
 ## 当前问题与结论范围
 
 近似去重可能删除有价值的数字变式题。研究目标是检验在控制训练预算后，回补策略能否改善数学推理及对未见题组的泛化。当前证据支持描述规则筛选结果与数据切分，尚不能证明回补收益或其作用机制。
 
-**当前阶段为 A+ 第 2 步（奖励审计和起点模型预采样），第 1 步的切分已锁定。** 合格候选池和 v1 切分已有产物。测试、开发题对清单已确定，应保留原版。最终训练清单的污染复查、对照训练和效果分析尚无本记录可核验的结果。
+**当前阶段为 A+ 第 3 步前半（12-21：verifier 严格口径、起点模型锁定 B、GRPO 试跑测速；12-21 晚：verifier 补 7a、7b，error 路径实测，开发集上的学习率试跑），第 1 步的切分已锁定，第 2 步已完成。** 合格候选池和 v1 切分已有产物。测试、开发题对清单已确定，应保留原版。最终训练清单的污染复查、对照训练和效果分析尚无本记录可核验的结果。
 
 ## 统计口径
 
@@ -37,6 +37,19 @@
 6. verifier（scripts/aplus/verifier.py）训练奖励、答案审查、评测共用一份：取最后一个完整的 \boxed{}，前面的 boxed 和它不等时另记 conflict；截断、没有 boxed 记 0；用 math-verify 比较，超时或报错单列 error，不算 0 也不算 1。百分号按数值算：8% 和 0.08 算对，8 和 8% 互相算错；前提是题都过了 c7（标准答案不带 %），所以 12-21 U 里来自变式题组以外的新题也要过 c6、c7。真实回答上发现的写法漏判怎么处理还没定（见 results/aplus/step2_report.md 第一部分和 results/aplus/step2_addendum.md）。
 7. 5 段小逻辑（答案校验、按题组切分和重叠检查、GRPO 组内优势、按通过率分层、配对 bootstrap）都由 Claude Code 写；用户读规则和用例表过讲懂关，不独立重写。会进报告和简历的数改为交叉核对（verifier 判定、强模型、用户人工核对），报告写明代码由 Claude Code 写。scripts/aplus/split_check.py、verifier.py、presample_report.py 文件头还写着用户会独立重写、复现或自己写分层，以本条为准；下次改这几个文件时一并更新（这次不改，避免已记录的校验值失效）。
 
+## 已定决定（12-21，用户确认）
+
+8. 起点模型锁定 B：Qwen/Qwen3-1.7B，revision `70d244cc86ccca08cf5af4e1e306ecf908b1ad5e`，enable_thinking=False；模板、停止符、指令句和预采样（step2_report 第三部分）完全一样。依据：决定 3 下只有 B 合格，12-21 严格口径重报仍合格（可解析率 93.0%、截断率 6.6%、混合组 27.5%）。
+9. verifier 严格口径（依据：GPT 12-21 独立审查）。① 货币和单位文字：去掉不含数字的 `\text{...}` 片段和货币符号（Rs.、per book、hours 这类），只剩一个值就按这个值比。② 标准答案是单个值、回答清理后用 =、\approx、≈、~、括号、逗号或 or 给出多个值 → 新状态 multi_value，记 0，另记 side_match（有没有一边等于标准答案）；例外：单个字母变量 = 值（x = 20）按值判；标准答案本身是元组、区间、集合或多个值时照旧比。③ 用法：训练奖励和评测里 multi_value 记 0；答案审查里 multi_value 且 side_match = True 算和标准答案一致，并在审查表里标出。④ ≈ 不单独放宽，走 ②；可接受答案表 `data/aplus/alt_answers_v1.csv`（pid、可接受的精确答案、依据、确认人），先放 623492（192/7）、583019（309/38），确认人一栏等用户确认后填，没确认的行不生效。决定 6 里「写法漏判怎么处理还没定」由本条定下。
+10. 答案审查标准加一条：题目要求的量，标准答案有没有全部给出（GPT 发现题组 509576 题目要面积和费用，标准答案只给了面积）。
+11. verifier 严格口径补两处（12-21 晚）。7a：等号左边没有数字，也没有运算符（+、-、×、÷、/、^），只有字母、下标、撇号或 \angle 这类命令时，按右边的值判（`AB = 5`、`x_1 = 3`、`\angle ABC = 30^\circ`）；左边有数字或运算符的（`2x = 10`、`x + y = 5`）仍算 multi_value。7b：改变数值含义的限定词（approximately、about、around、nearly、roughly、almost、at least、at most、more than、less than、over、under、up to，不分大小写，写在 \text{} 里的也算）不在规则 ① 里去掉；带这些词的回答算新 status = hedged，训练和评测记 0，审查口径和 multi_value 一样看 side_match。
+12. TRL 的序列级重要性采样修正（sequence_mask）保留默认，不改；正式训练每步记录被修改的比例和 logp 差，U、V 分开报；放进独立审查的问题清单。
+13. 截断记 0、照常进 loss：正式训练保持不变；放进独立审查的问题清单。
+14. vLLM 种子被 TRL 写死成 0：接受；报告写明 U、V 生成用的是同一个种子，结论是单种子的。
+15. error 路径在实例上造 1 条 error 跑 1 步验证；试跑权重（6.9 GB）删掉，日志留着；`data/aplus/alt_answers_v1.csv`、`data/aplus/pilot_128.csv` 和它的清单用 `git add -f` 提交（alt_answers 两行的确认人还空着，照样不生效）。
+16. 学习率试跑（只用开发集，不碰测试集）：训练侧候选去掉测试和开发的题组、36 个像 GSM8K 的题组、题组 509576、题 623492 和 583019，每个题组取一道，排序后用种子 20261223 抽 1,024 道（`data/aplus/lrpilot_1024.csv`，不是 U、V 清单，权重评测完就删）；学习率 1e-6、3e-6、1e-5 各训练 32 步（32 道 × 4，1 遍），其余同试跑，都从 B 的初始权重开始；开发集 80 道每题 4 个回答评测初始模型和三个最终权重。选学习率的规则在看结果之前定：先排除出现 NaN、梯度范数超过前 4 步中位数的 10 倍、平均长度比第 1 步变化超过 50%、开发集可解析率比初始模型掉 5 个点以上的配置；剩下的选开发集正确率提升最大的；提升都在 2 个标准误以内就报告「32 步看不出变化」并停下等用户定，不自己加步数或换学习率。GPU 总时间超过 2 小时就停。
+17. 「答案不完整」初筛：只看训练侧候选，用规则找「题面要求不止一个量」的题，只出清单、不删题、不改清单、不调 API、不用 GPU；测试、开发要不要查，12-22 独立审查时定。
+
 ## 证据与版本
 
 | 证据 | 位置 | 可核实内容 |
@@ -47,6 +60,11 @@
 | `scripts/aplus/split_check.py` | Git | v1.3 实现（12-20 在 v1.2 上加保护）及训练清单复查入口 |
 | `results/aplus/step2_report.md` | Git | 第 2 步：verifier 规则和用例、60 道审查试跑、两个起点模型预采样、GPU 和费用估算 |
 | `results/aplus/step2_addendum.md` | Git | 四舍五入的标准答案造成的漏判、Base 答完续写新题的诊断 |
+| `results/aplus/step3_pilot_report.md` | Git（12-21 本地提交，未推送） | 第 3 步前半：verifier 严格口径和重判（含 7a、7b 补丁后的重判）、GRPO 试跑的配置清单、每步指标、验收 a–d、error 路径测试、外推 |
+| `scripts/aplus/verifier.py` 严格口径（补 7a、7b） | Git（12-21 本地提交，未推送） | sha256 `592ffbd2eae0872750acbdba13db93b23f0a635a43e9bbba2e779bf607f0c107`；tests/test_verifier.py 89 条一致。严格口径第一版 `7732d0b4…` 没进 Git（pilot_run1 用的是它），备份在 `data/aplus/step3_evidence/verifier_strict_v1.py`（仅本地） |
+| `data/aplus/alt_answers_v1.csv`、`data/aplus/pilot_128.csv`、`data/aplus/pilot_128_manifest.json` | Git（`git add -f`，12-21 本地提交，未推送） | 可接受答案表（verifier 会读；两行确认人为空、不生效）、试跑题单及其 sha256 |
+| `data/aplus/step3_evidence/` | 仅本地，未纳入 Git | 重判逐条变化（两版）、测试日志（两版）、试跑记录（completions、timing、trainer_log、run_meta、weight_diff）、error 路径测试记录 |
+| `data/aplus/lrpilot_1024.csv`、`data/aplus/dev_eval_80.csv`、`data/aplus/lrpilot_manifest.json` | 仅本地，未纳入 Git | 学习率试跑的训练题单（sha256 `3116cff8…`）和开发集评测题单（sha256 `50bdf39a…`，由锁定的 dev_pairs_v1 拼出题面，清单本身没改） |
 | `data/aplus/split_check_v12_run.log` | 仅本地，未纳入 Git | v1.2 正式切分的运行日志 |
 | `data/aplus/backup_split_v1_old/` | 仅本地，未纳入 Git | v1 首次运行的切分表、两份清单和切分报告，以及各文件的 SHA256 |
 
@@ -77,5 +95,16 @@
 - 切分保护（任务 B）：scripts/aplus/split_check.py v1.3（提交 17d086b），只加防护，核心函数和常量未改（和 1af268d 按 AST 逐函数比对）。复查前先验：分配表完整、无重复、标签合法，测试和开发题组集合等于锁定集合，锁定题对和题组一致，关键输入的 sha256 不变；正式切分只写进还不存在的新目录，最终检查不过就不发布。19 项合成回归（7 类）全部符合预期；运行前后 data/aplus、results/aplus、docs、scripts、tests 下 139 个文件 sha256 不变。真实训练清单的复查还没做，12-21 建好 U、V 后做。
 - 第 2 步（results/aplus/step2_report.md，补充统计在 results/aplus/step2_addendum.md）：verifier 40 条用例和预期一致，3 条百分号用例的预期由用户定，其余由 Claude Code 拟、待用户过目。60 道试跑 180 次调用全部成功，按 verifier 当前口径（含写法漏判）三个模型和标准答案一致 40 / 41 / 38（分母 60），25 道进人工核对表，等用户填。预采样（各 200 题 × 4 个回答）：A = Qwen3-1.7B-Base 可解析率 79.8%、混合奖励组 60.5%；B = Qwen3-1.7B 关思考 93.4%、27.5%。按决定 3 只有 B 合格，选型未锁定，等用户确认。补充统计：判错但四舍五入后等于标准答案的回答，审查试跑 2 / 180、预采样 5 / 1,600，集中在 623492、583019 两题；A 答完续写出新题，规则判 28 条、逐条看 29 条（分母 800）；改按第一个 boxed 判，A 可解析率 79.0%–81.9%，选型结论不变。
 - 环境：AutoDL A800 80GB PCIe，驱动最高支持 CUDA 13.1（低于原定的 13.2），Python 3.12、torch 2.13.0+cu130、vLLM 0.31.0 能跑；模型文件从 ModelScope 下载，按 huggingface.co 官方 revision 的文件清单逐个核对一致。
+
+## 12-21 进展
+
+- verifier 严格口径（决定 9）：代码已实现（`scripts/aplus/verifier.py` sha256 `7732d0b4…`，上一版是提交 ef26e99），测试已运行，tests/test_verifier.py 68 条全部一致（原 40 条 score、status 不变，只有用例 38 多了 note；新加 25 条严格口径用例和 3 条可接受答案表用例）。重判已运行，没有调 API、没有重新采样：审查试跑 30 / 180、预采样 4 / 1,600 个回答的判定变了，逐条见 `data/aplus/step3_evidence/strict_changes.csv`。multi_value：预采样 A 1、B 3（停止线是 16）、hy4 6、kimi 5、deepseek 9。按新口径 B 仍合格，结论不变；三个模型和标准答案一致（审查口径）45 / 48 / 46（分母 60）；旧核对表 25 道里 10 道按判定不用看了，其中 4 道仍有模型标了题目有问题，建议照样人工看。待用户定：带保留说法的 3 条回答被规则 ① 去掉了文字；非单字母变量名 = 值（如 `AB = 5`）判 multi_value。
+- GRPO 试跑：环境另建 venv `/root/autodl-tmp/grpo312`（TRL 1.20.0，继承 py312 的 vLLM 0.31.0 / torch 2.13.0，py312 未改动），约 1 分钟装好。题单 `data/aplus/pilot_128.csv`（sha256 `d6c03292…`，种子 20261222）。任务已运行：8 / 8 步，每步 32 题 × 4，第 2–8 步平均每步 30.4 秒（生成 13.2 秒、前向 + 反向 15.7 秒），显存峰值 62.1 GiB（reserved）。验收 a–d 按报告里的证据都通过；数字没有经过独立复算。外推：1,024 道一次约 18 分钟、1.65 元；评测 480 道 × 4 约 3 分钟。试跑权重（float32，6.9 GB）在实例 `/root/autodl-tmp/step3/pilot_run1/final/`，删不删由用户定，不用于正式实验。
+- 发现：TRL 默认开着 vLLM 重要性采样修正（sequence_mask，上限 3），试跑每步 1.6%–5.5% 的回答被整条置 0；vLLM 引擎 seed 被 TRL 写死为 0；error 退出 loss 的第 ② 层没被触发过（0 个 error）。这些和截断回答进 loss、默认学习率等一起列进报告第四部分，等 U、V 训练前的独立审查。
+- 今天没有建正式的 U、V 清单，测试、开发清单没读。
+- 12-21 晚（决定 11–17）：verifier 补 7a、7b，代码已实现（sha256 `592ffbd2…`），测试已运行（89 条全部一致；原 68 条实际结果逐行不变，新加 T01–T21）。重判已运行（`scripts/aplus/regrade_strict2.py`，不调 API）：和第一版相比又变了 3 条（kimi 598750 multi_value → hedged；deepseek 549663 multi_value → hedged；预采样 B 599354 wrong → hedged），7a 在这 1,780 条里没有命中。B 仍合格：可解析率 743 / 800 = 92.9%（multi_value、hedged 也算 93.4%），截断率 6.6%，有对有错 27.5%。三个模型审查一致数不变（45 / 48 / 46）。旧核对表 25 道里还要看 19 道，不用看 6 道（清单在 step3_pilot_report 第二部分（补））。对不上：7b 的词表不含 cannot、no solution、only if，汇报里那 3 条只有 549663 因为「under the literal wording」里的 under 命中，553778 仍判对，554395 仍是 multi_value。
+- error 路径：任务已运行、结果已验证（`scripts/aplus/remote/grpo_run.py`，由 grpo_pilot.py 派生，grpo_pilot.py 没动）。1 步，人为让 verifier 对 1 条回答判 error：它的优势 0.0，mask 604 → 0 token，loss 分母 95,738 → 95,134；同一步 128 个回答和 pilot_run1 第 1 步逐字相同，同组另 3 条的优势从 +0.4999 变成 0，说明 error 没被当成 0 分。证据 `data/aplus/step3_evidence/error_test1/`。
+- 试跑权重 `/root/autodl-tmp/step3/pilot_run1/final/`（6,893,772,410 字节）已删，删前核对路径和大小；日志、记录留着；数据盘剩 26 GB。实例上另建仓库镜像 `step3/repo2`（补了 7a、7b 的 verifier 等），pilot_run1 用的 `step3/repo` 没动。
+- 学习率试跑（决定 16）：题单已建（`scripts/aplus/lrpilot_lists.py`：训练侧候选 24,792 道 / 5,344 个题组 → 去掉后 24,703 道 / 5,307 个题组 → 每组一道 → 抽 1,024 道），任务在实例上运行中（`scripts/aplus/remote/run_lrpilot.sh`），结果另行记录。
 
 后续更新请保留适用版本、决策依据和未覆盖范围。重新生成的输入需评估哪些验收失效。不要将计划、脚本存在或旧版本通过直接记作本次执行结果。
