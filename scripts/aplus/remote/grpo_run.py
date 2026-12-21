@@ -8,6 +8,11 @@ A+ 第 3 步 GRPO 训练脚本（Claude Code 写，12-21）：由 grpo_pilot.py�
   3) error_check.jsonl：每个有 error 的步记 error 回答在 completion_mask 置 0 前后的 token 数、loss 分母
      num_items_in_batch 前后的值、TRL 给的优势，以及同组其他回答的奖励和优势。
   --no_save：不存最终权重（error 测试用）。
+12-22 加（用户 12-21 定的 96 步诊断试跑要用，不给参数时行为不变）：
+  --scheduler constant：lr_scheduler_type 改成 constant，warmup_steps 显式设 0。
+  --require_const_lr：开训时把调度器在第 0 … max_steps−1 步的学习率逐步算出来，不全等于 --lr 就不训练；训练中每步日志的
+    learning_rate 不等于 --lr 就停（停止原因写进 run_meta.json）。
+  run_meta_start.json：Trainer 建好、开训前先写一份（版本、生效配置、调度核对），中途被杀也有记录。
 下面是 grpo_pilot.py 原来的说明（「试跑」「pilot_128.csv」「8 步」指不加参数时的默认值）：
 
 A+ 第 3 步 GRPO 试跑（Claude Code 写，12-21）。只测流程和速度；权重不进正式实验，正式实验重新从初始权重开始。
@@ -80,6 +85,8 @@ def main():
     ap.add_argument('--lr', type=float, default=None, help='不给就用 TRL 默认（1e-6）')
     ap.add_argument('--inject_error_step', type=int, default=None)
     ap.add_argument('--no_save', action='store_true')
+    ap.add_argument('--scheduler', default=None, help='不给就用 TRL 默认（linear）')
+    ap.add_argument('--require_const_lr', action='store_true')
     ap.add_argument('--verifier_sha', required=True)
     ap.add_argument('--alt_sha', required=True)
     ap.add_argument('--presample_sha', required=True)
@@ -244,6 +251,11 @@ def main():
         kw['learning_rate'] = args.lr
     if args.max_steps is not None:
         kw['max_steps'] = args.max_steps
+    if args.scheduler is not None:
+        kw['lr_scheduler_type'] = args.scheduler
+        kw['warmup_steps'] = 0
+    if args.require_const_lr and args.lr is None:
+        sys.exit('--require_const_lr 要和 --lr 一起给')
     cfg = GRPOConfig(**kw)
     meta['ours'] = {k: v for k, v in kw.items() if k != 'output_dir'}
 
@@ -260,6 +272,8 @@ def main():
                                    chat_template=('tokenizer 自带' if trainer.chat_template is None else 'TRL 替换'),
                                    loss_type=trainer.loss_type, scale_rewards=trainer.scale_rewards,
                                    beta=trainer.beta, num_iterations=trainer.num_iterations)
+
+    (out / 'run_meta_start.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1, default=str))
 
     # ---------- 计时钩子 ----------
     vg = trainer.vllm_generation
@@ -310,6 +324,22 @@ def main():
     class PilotCB(TrainerCallback):
         def on_train_begin(self, a, state, control, model=None, **k):
             meta['max_steps'] = state.max_steps
+            sch = k.get('lr_scheduler')
+            inner = getattr(sch, 'scheduler', sch)
+            lams = getattr(inner, 'lr_lambdas', None)
+            base = [g.get('initial_lr', g['lr']) for g in inner.optimizer.param_groups] if inner is not None else []
+            lrs = [base[0] * lams[0](t) for t in range(state.max_steps)] if lams and base else None
+            meta['lr_schedule_check'] = dict(lr_scheduler_type=a.lr_scheduler_type, warmup_steps=a.warmup_steps,
+                                             scheduler_class=type(inner).__name__, n_steps=state.max_steps,
+                                             lr_first=lrs[0] if lrs else None, lr_last=lrs[-1] if lrs else None,
+                                             lr_min=min(lrs) if lrs else None, lr_max=max(lrs) if lrs else None,
+                                             all_equal_lr=(lrs is not None and all(abs(x - args.lr) <= 1e-15 for x in lrs))
+                                             if args.lr is not None else None)
+            (out / 'run_meta_start.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1, default=str))
+            print('LR_SCHEDULE_CHECK', json.dumps(meta['lr_schedule_check']), flush=True)
+            if args.require_const_lr and not meta['lr_schedule_check']['all_equal_lr']:
+                S['stop'] = f'学习率调度不是常数 {args.lr}：{meta["lr_schedule_check"]}'
+                control.should_training_stop = True
             if state.max_steps != args.expect_steps:
                 S['stop'] = f'max_steps = {state.max_steps}，不是 {args.expect_steps}'
                 control.should_training_stop = True
@@ -351,6 +381,10 @@ def main():
                 if v is not None and not math.isfinite(v):
                     S['stop'] = f'第 {state.global_step} 步 {key} = {v}'
                     control.should_training_stop = True
+            v = logs.get('learning_rate')
+            if args.require_const_lr and v is not None and abs(v - args.lr) > 1e-15:
+                S['stop'] = f'第 {state.global_step} 步日志的学习率 {v} 不等于 {args.lr}'
+                control.should_training_stop = True
 
     trainer.add_callback(PilotCB())
     t_train = time.perf_counter()

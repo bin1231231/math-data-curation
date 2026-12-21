@@ -1,6 +1,6 @@
 # Math data curation｜项目状态
 
-更新于 2026-12-21（12-21 的部分由 Claude Code 写，工作区基线 `ff5e942`）。以下路径相对仓库根目录。核对时的本地代码基线为 `180e24f9c3e119ae4a6541cfb9520911ab23de79`（12-19 已推送到 origin/main），切分脚本来自 `eeadf1d`，A+ 第 1 步报告及锁定清单来自 `f505fcb`。「当前问题与结论范围」到「验证范围与待办」描述该快照；12-20 的新决定和进展见「已定决定（12-20，用户确认）」和「12-20 进展」两节，12-21 的见「已定决定（12-21，用户确认）」和「12-21 进展」。
+更新于 2026-12-21（12-21 的部分由 Claude Code 写，工作区基线 `ff5e942`）。以下路径相对仓库根目录。核对时的本地代码基线为 `180e24f9c3e119ae4a6541cfb9520911ab23de79`（12-19 已推送到 origin/main），切分脚本来自 `eeadf1d`，A+ 第 1 步报告及锁定清单来自 `f505fcb`。「当前问题与结论范围」到「验证范围与待办」描述该快照；12-20 的新决定和进展见「已定决定（12-20，用户确认）」和「12-20 进展」两节，12-21 的见「已定决定（12-21，用户确认）」和「12-21 进展」，12-22 的见决定 18 和「12-22 进展」。
 
 ## 当前问题与结论范围
 
@@ -49,6 +49,11 @@
 15. error 路径在实例上造 1 条 error 跑 1 步验证；试跑权重（6.9 GB）删掉，日志留着；`data/aplus/alt_answers_v1.csv`、`data/aplus/pilot_128.csv` 和它的清单用 `git add -f` 提交（alt_answers 两行的确认人还空着，照样不生效）。
 16. 学习率试跑（只用开发集，不碰测试集）：训练侧候选去掉测试和开发的题组、36 个像 GSM8K 的题组、题组 509576、题 623492 和 583019，每个题组取一道，排序后用种子 20261223 抽 1,024 道（`data/aplus/lrpilot_1024.csv`，不是 U、V 清单，权重评测完就删）；学习率 1e-6、3e-6、1e-5 各训练 32 步（32 道 × 4，1 遍），其余同试跑，都从 B 的初始权重开始；开发集 80 道每题 4 个回答评测初始模型和三个最终权重。选学习率的规则在看结果之前定：先排除出现 NaN、梯度范数超过前 4 步中位数的 10 倍、平均长度比第 1 步变化超过 50%、开发集可解析率比初始模型掉 5 个点以上的配置；剩下的选开发集正确率提升最大的；提升都在 2 个标准误以内就报告「32 步看不出变化」并停下等用户定，不自己加步数或换学习率。GPU 总时间超过 2 小时就停。
 17. 「答案不完整」初筛：只看训练侧候选，用规则找「题面要求不止一个量」的题，只出清单、不删题、不改清单、不调 API、不用 GPU；测试、开发要不要查，12-22 独立审查时定。
+18. 96 步诊断试跑（12-21 约 23:57 用户定 1e-6 常数学习率、96 步；其余照 GPT 12-21 的建议；开跑前原样写进本条和 `scripts/aplus/diag96_report.py` 文件开头并本地提交，跑完不改）。verifier 这次不改，用 sha256 `592ffbd2…`；7b 的漏洞（T20、T21 期望「cannot … only if」算对）12-22 白天用户定规则后再补。
+    - 设置：起点 B 的初始权重（Qwen/Qwen3-1.7B，revision `70d244cc86ccca08cf5af4e1e306ecf908b1ad5e`，enable_thinking=False）。训练题单 `data/aplus/lrpilot_1024.csv`（sha256 `3116cff8…`，先核 sha256），3 遍（num_train_epochs=3）= 96 步，每步 32 道 × 4，每步重新生成。学习率 1e-6，lr_scheduler_type="constant"，warmup 0；启动时核 run_meta.json 里的调度确实是常数，并在第 1、48、96 步的日志里确认学习率都是 1e-6，不是就停。其余全部和学习率试跑一样：dapo、scale_rewards=group、β = 0、vLLM 重要性采样修正保持默认并每步记录、截断记 0 进 loss、bf16 + float32 主权重、梯度检查点、max_completion_length 2048、temperature 1.0 / top_p 1.0 / top_k 0、停止符 [151645, 151643]、Trainer seed 20261222、模板核对和第 1 步 prompt 核对。只存第 96 步一份权重，不存中间 checkpoint，不评中间步（96 步是唯一观察点）。
+    - 评测（初始模型和第 96 步各评一次）：开发集 `data/aplus/dev_eval_80.csv`（80 道，sha256 `50bdf39a…`），每题 4 个回答，3 个评测种子 20261220、20261221、20261222，两个模型用同样的 3 个种子；采样参数同学习率试跑的评测；初始模型种子 20261220 那次如果和学习率试跑的 180 / 320 不一样，照实记下（说明 vLLM 不是逐位可复现），不影响判定。训练题：从 lrpilot_1024.csv 按 pid 排序后用 random.Random(20261225).sample 固定抽 128 道（`data/aplus/diag96_train128.csv`，sha256 `59ff419fce088f45a853e1d4fc17571c25225ad519a72d621e7e3a23fab6725a`，`scripts/aplus/diag96_lists.py`），每题 4 个回答，同样 3 个种子。每个模型报正确率、可解析率（correct + wrong）、截断率、平均长度、error 数，分母写清楚。配对：每道题把 3 个种子 × 4 个回答合成「12 次里答对几次」，算 第 96 步 − 初始 的均值；开发集报按 80 道算的标准误和按 40 个题组聚类的标准误；训练题 128 道各自一个题组，按 128 道算。
+    - 判定规则（跑之前定，跑完不改）。稳定（全部满足）：① loss、grad norm 没有 NaN / inf；② grad norm 最大值 ≤ 前 4 步中位数的 10 倍；③ 每步平均长度相对第 1 步的变化 ≤ 50%；④ 开发集可解析率（3 个种子合起来 960 个回答）比初始掉不到 5 个点；⑤ 开发集截断率比初始高不到 5 个点。开发集涨：配对差的均值 > 2 × 聚类标准误（40 个题组）。训练题涨：配对差的均值 > 2 × 标准误（128 道）。结果对应的下一步（用户定）：稳定、开发集涨 → 可以按这个配置推进 U、V；稳定、训练题涨、开发集不涨 → 查泛化和重复训练的影响；稳定、两边都不涨 → 转向按通过率分层，提高训练信号密度；不稳定 → 停，查奖励和长度的关系；其他组合 → 如实报告。汇报里只写对应的那一行，Claude Code 不自己往下做。
+    - 运行方式：实例上一个 nohup 总脚本 `scripts/aplus/remote/run_diag96.sh`（初始评测 → 训练 96 步 → 第 96 步评测 → 删第 96 步权重 → DONE），开头起 3.5 小时看门狗关机；GPU 墙钟超过 2.5 小时停训练、日志留着；DONE 后最多等 30 分钟 Mac 写 PULLED，然后关机。证据拷回 `data/aplus/step3_evidence/diag96/`（不提交）。实现时的细口径（可解析、截断、有 error 的题不进配对、标准误的算法、没跑满时落哪一行）写在 diag96_report.py 文件开头「实现时的口径」一段，由 Claude Code 在开跑前定。
 
 ## 证据与版本
 
@@ -60,11 +65,13 @@
 | `scripts/aplus/split_check.py` | Git | v1.3 实现（12-20 在 v1.2 上加保护）及训练清单复查入口 |
 | `results/aplus/step2_report.md` | Git | 第 2 步：verifier 规则和用例、60 道审查试跑、两个起点模型预采样、GPU 和费用估算 |
 | `results/aplus/step2_addendum.md` | Git | 四舍五入的标准答案造成的漏判、Base 答完续写新题的诊断 |
-| `results/aplus/step3_pilot_report.md` | Git（12-21 本地提交，未推送） | 第 3 步前半：verifier 严格口径和重判（含 7a、7b 补丁后的重判）、GRPO 试跑的配置清单、每步指标、验收 a–d、error 路径测试、外推 |
-| `scripts/aplus/verifier.py` 严格口径（补 7a、7b） | Git（12-21 本地提交，未推送） | sha256 `592ffbd2eae0872750acbdba13db93b23f0a635a43e9bbba2e779bf607f0c107`；tests/test_verifier.py 89 条一致。严格口径第一版 `7732d0b4…` 没进 Git（pilot_run1 用的是它），备份在 `data/aplus/step3_evidence/verifier_strict_v1.py`（仅本地） |
-| `data/aplus/alt_answers_v1.csv`、`data/aplus/pilot_128.csv`、`data/aplus/pilot_128_manifest.json` | Git（`git add -f`，12-21 本地提交，未推送） | 可接受答案表（verifier 会读；两行确认人为空、不生效）、试跑题单及其 sha256 |
+| `results/aplus/step3_pilot_report.md` | Git（12-21 提交，12-22 已推送到 origin/main，`10c4e26` 为止） | 第 3 步前半：verifier 严格口径和重判（含 7a、7b 补丁后的重判）、GRPO 试跑的配置清单、每步指标、验收 a–d、error 路径测试、外推 |
+| `scripts/aplus/verifier.py` 严格口径（补 7a、7b） | Git（12-21 提交，12-22 已推送到 origin/main，`10c4e26` 为止） | sha256 `592ffbd2eae0872750acbdba13db93b23f0a635a43e9bbba2e779bf607f0c107`；tests/test_verifier.py 89 条一致。严格口径第一版 `7732d0b4…` 没进 Git（pilot_run1 用的是它），备份在 `data/aplus/step3_evidence/verifier_strict_v1.py`（仅本地） |
+| `data/aplus/alt_answers_v1.csv`、`data/aplus/pilot_128.csv`、`data/aplus/pilot_128_manifest.json` | Git（`git add -f`，12-21 提交，12-22 已推送） | 可接受答案表（verifier 会读；两行确认人为空、不生效）、试跑题单及其 sha256 |
 | `data/aplus/step3_evidence/` | 仅本地，未纳入 Git | 重判逐条变化（两版）、测试日志（两版）、试跑记录（completions、timing、trainer_log、run_meta、weight_diff）、error 路径测试记录 |
-| `scripts/aplus/lrpilot_report.py`、`scripts/aplus/incomplete_screen.py`，以及 step3_pilot_report.md 第六、七部分 | Git（12-22 提交） | 学习率试跑汇总、「答案不完整」初筛 |
+| `scripts/aplus/lrpilot_report.py`、`scripts/aplus/incomplete_screen.py`，以及 step3_pilot_report.md 第六、七部分 | Git（12-22 提交并推送，`10c4e26`） | 学习率试跑汇总、「答案不完整」初筛 |
+| `scripts/aplus/diag96_lists.py`、`scripts/aplus/diag96_report.py`、`scripts/aplus/remote/run_diag96.sh`，`scripts/aplus/remote/grpo_run.py`、`lr_eval.py` 的 12-22 改动 | Git（12-22 本地提交，未推送；预注册） | 96 步诊断试跑（决定 18）：训练题评测题单、汇总和判定（文件开头是原样的设置和判定规则）、实例上的总脚本；grpo_run.py 加常数学习率和逐步核对，lr_eval.py 加评测种子和第二份题单 |
+| `data/aplus/diag96_train128.csv`、`data/aplus/diag96_train128_manifest.json` | 仅本地，未纳入 Git | 96 步诊断试跑的训练题评测题单（128 道，sha256 `59ff419f…`） |
 | `results/aplus/incomplete_sample30_review.csv` | 本地，未提交（用户还没填） | 「答案不完整」初筛的 30 道抽样核对表 |
 | `data/aplus/lrpilot_1024.csv`、`data/aplus/dev_eval_80.csv`、`data/aplus/lrpilot_manifest.json` | 仅本地，未纳入 Git | 学习率试跑的训练题单（sha256 `3116cff8…`）和开发集评测题单（sha256 `50bdf39a…`，由锁定的 dev_pairs_v1 拼出题面，清单本身没改） |
 | `data/aplus/split_check_v12_run.log` | 仅本地，未纳入 Git | v1.2 正式切分的运行日志 |
@@ -109,5 +116,10 @@
 - 试跑权重 `/root/autodl-tmp/step3/pilot_run1/final/`（6,893,772,410 字节）已删，删前核对路径和大小；日志、记录留着；数据盘剩 26 GB。实例上另建仓库镜像 `step3/repo2`（补了 7a、7b 的 verifier 等），pilot_run1 用的 `step3/repo` 没动。
 - 学习率试跑（决定 16）：题单已建（`scripts/aplus/lrpilot_lists.py`：训练侧候选 24,792 道 / 5,344 个题组 → 去掉后 24,703 道 / 5,307 个题组 → 每组一道 → 抽 1,024 道）。任务已运行（`scripts/aplus/remote/run_lrpilot.sh`，GPU 墙钟 3,623 秒 ≈ 1.01 小时，三次训练都跑满 32 步、没有 NaN，权重评测完已删）。开发集 320 个回答（80 道 × 4）：初始模型正确率 56.2%、可解析率 86.9%、截断率 12.5%；按题配对的差（次 / 题，均值 ± 按 80 道算的标准误）：1e-6 −0.075 ± 0.068，3e-6 +0.013 ± 0.077，1e-5 −0.312 ± 0.088。按事先定的规则：1e-5 不稳定（平均长度比第 1 步最多变 77%，可解析率掉 15.9 个点）；1e-6、3e-6 稳定但提升都在 2 个标准误以内 → **「32 步看不出变化」，按规则停下等用户定**，没有加步数、没有换学习率。汇总脚本 `scripts/aplus/lrpilot_report.py`，数在 step3_pilot_report 第六部分；没有经过独立复算。没碰测试集。
 - 「答案不完整」初筛（决定 17）：已运行（`scripts/aplus/incomplete_screen.py`；只出清单，不调 API、不用 GPU）。训练侧候选 24,792 道里命中 991 道（4.0%）、222 个题组；命中的题标准答案全部只有一个值（991 道）；题组 509576 的 12 道全部命中（R1 and_cost + R4 find_and）。规则 R2 respectively 占 698 道，R3、R5 命中 0 道；有明显的机械误判（如 p(1)、p(2) 触发分问编号规则）。30 道抽样（种子 20261224）在 `results/aplus/incomplete_sample30_review.csv`（本地，未提交），等用户人工看；Claude Code 没有判断哪道是真的不完整。
+
+## 12-22 进展
+
+- 12-21 剩下的文件（lrpilot_report.py、incomplete_screen.py、step3_pilot_report.md 第六、七部分、本文件）已提交 `10c4e26`，连同之前 4 个提交推送到 origin/main（`ff5e942..10c4e26`）；推送前扫描了本地路径、key、IP、ssh、邮箱，0 处。`results/aplus/incomplete_sample30_review.csv` 没提交。
+- 96 步诊断试跑（决定 18）：代码已实现，开跑前本地提交（预注册，提交号见本条下一次更新）；还没运行。`diag96_report.py` 用学习率试跑的真实记录拼的假数据（训练日志重复 3 遍、训练题答案随机）在临时目录试过一遍，只验证代码能走通，不是结果。
 
 后续更新请保留适用版本、决策依据和未覆盖范围。重新生成的输入需评估哪些验收失效。不要将计划、脚本存在或旧版本通过直接记作本次执行结果。
