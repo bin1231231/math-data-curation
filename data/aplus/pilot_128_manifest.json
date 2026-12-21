@@ -1,0 +1,46 @@
+{
+ "script": "scripts/aplus/pilot_list.py",
+ "input": {
+  "path": "data/aplus/presample_200.csv",
+  "sha256": "14655daf1b1e7a928f3a2072d374a036f182581653b8199f9d30bf5cc6b82f65",
+  "rows": 200
+ },
+ "dropped": {
+  "623492": "alt_answers_v1 待确认",
+  "583019": "alt_answers_v1 待确认",
+  "645601": "题组 509576：标准答案缺费用",
+  "583211": "题组 509576：标准答案缺费用"
+ },
+ "after_drop": 196,
+ "seed": 20261222,
+ "method": "sorted(pid) 后 random.Random(seed).sample(pids, 128)，输出按 pid 排序",
+ "output": {
+  "path": "data/aplus/pilot_128.csv",
+  "sha256": "d6c032924c96983e95dd3d9808fe5ab97ab861662843d620f208118fbd89af9a",
+  "rows": 128
+ },
+ "families": 86,
+ "families_with_both_j_i": 42,
+ "role_counts": {
+  "i": 66,
+  "j": 62
+ },
+ "source_counts": {
+  "orca_math": 73,
+  "synthetic_math": 49,
+  "olympiads": 5,
+  "amc_aime": 1
+ },
+ "sample_order_first10": [
+  741689,
+  577357,
+  561497,
+  746651,
+  581959,
+  689222,
+  747184,
+  754363,
+  571056,
+  821629
+ ]
+}
