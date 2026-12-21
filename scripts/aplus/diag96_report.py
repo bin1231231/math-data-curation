@@ -339,8 +339,8 @@ def main():
     if len(stages):
         sec = int(pd.to_numeric(stages['seconds'], errors='coerce').fillna(0).sum())
         L += [f'各段相加的 GPU 墙钟 {sec:,} 秒 = {sec / 3600:.2f} 小时，按 {PRICE} 元 / 小时约 {sec / 3600 * PRICE:.2f} 元（2.5 小时预算内'
-              f'{"" if sec <= 9000 else "——**超了**"}）。实例从总脚本开始到关机的时间见 `run_diag96.log` 的 START、SHUTDOWN 两行'
-              '（含等 Mac 拷回的时间）。', '', '| 段 | 开始 | 结束 | 秒 | 退出码 |', '|---|---|---|---:|---:|']
+              f'{"" if sec <= 9000 else "——**超了**"}）。拷回的 `run_diag96.log` 停在 DONE 那行；'
+              '之后的 PULL_WAIT、SHUTDOWN 两行是 Mac 写 PULLED 之后实例上才写的，没拷回，关机由 Mac 端确认（ssh 连不上），见 docs/PROJECT_STATE.md。', '', '| 段 | 开始 | 结束 | 秒 | 退出码 |', '|---|---|---|---:|---:|']
         for r in stages.itertuples():
             L.append(f'| {r.stage} | {r.start} | {r.end} | {r.seconds} | {r.exit} |')
         L.append('')
