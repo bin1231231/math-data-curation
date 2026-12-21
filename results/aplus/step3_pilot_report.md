@@ -535,6 +535,265 @@ PROBLEM_STATUS: INSUFFICIENT_CONDITIONS
 4. 默认学习率下 32 步能不能让 U、V 拉开差别（问题 3）。12-21 晚在开发集上做了学习率试跑，见下文学习率试跑一节（有的话）。
 5. 严格口径留给用户定的三处：① 不是单个字母的变量名 = 值（如 `AB = 5`）按字面规则判 multi_value，而 `\text{Area} = 759.36` 因文字片段被去掉只剩一个值、判对（这次数据里 B 没有前一种回答）；② 第二部分末尾 3 条带保留说法的回答（规则 ① 把文字一起去掉了）；③ 旧核对表掉出的 10 道里有 4 道仍有模型标了题目有问题，建议照样人工看。**12-21 晚：①、② 用户定了 7a、7b，已补进 verifier；③ 的最新清单见第二部分（补）末尾。** 7b 的词表不含 cannot、no solution、only if，所以 ② 里 3 条只有 549663 因为「under the literal wording」里的 under 命中，553778 仍判对、554395 仍是 multi_value（见第二部分（补））。
 
+## 六、学习率试跑（开发集；12-21 晚，用户定）
+
+代码由 Claude Code 写：`scripts/aplus/lrpilot_lists.py`（题单）、`scripts/aplus/remote/grpo_run.py`（训练，和 pilot_run1 同一套训练逻辑）、`scripts/aplus/remote/lr_eval.py`（评测）、`scripts/aplus/remote/run_lrpilot.sh`（顺序、2 小时预算、评测完删权重）、`scripts/aplus/lrpilot_report.py`（本节）。选学习率的规则在看结果之前由用户定好，原样写在 lrpilot_report.py 开头。只用开发集，没碰测试集；这不是 U、V 实验，试跑权重评测完已删。
+
+### 设置
+
+- 训练题单 `data/aplus/lrpilot_1024.csv`（sha256 `3116cff875f360f0e5177c1dbc8dada8cee80cef19928e89c533766d7ebe9461`，不提交）：训练侧候选 24,792 道 / 5,344 个题组 → 去掉 36 个像 GSM8K 的题组 → 去掉题组 509576 → 去掉题 623492、583019 → 24,703 道 / 5,307 个题组 → 每组用 rng.choice 取一道（取法 Claude Code 定）→ 排序后 `random.Random(20261223)` 抽 1,024 道（1,024 个题组各一道）。来源 {'orca_math': 530, 'synthetic_math': 441, 'olympiads': 35, 'cn_k12': 14, 'amc_aime': 2, 'aops_forum': 2}。
+- 开发集评测题单 `data/aplus/dev_eval_80.csv`（sha256 `50bdf39a65b059e67ad5f0520d1683a8ddd4648c388bcde298a0426f0efc5553`，不提交）：锁定的 dev_pairs_v1 的 40 对 × 2 = 80 道，题面取自 split_input_v1；清单本身没改。和训练题单没有重合的题、题组。
+- 训练：学习率 1e-6、3e-6、1e-5 各一次，都从 B 的初始权重开始；每步 32 道 × 4，1 遍 = 32 步；其余和 pilot_run1 一样（TRL 默认的线性降到 0、warmup 0、β = 0、dapo、scale_rewards=group、bf16 + float32 主权重、梯度检查点、截断记 0 进 loss、Trainer seed 20261222，vLLM seed 0）。三次的数据顺序相同。verifier 是补了 7a、7b 的版本。
+- 评测：每题 4 个回答，采样参数和训练时 TRL 交给 vLLM 的一样（temperature 1.0、top_p 1.0、top_k 0、max_tokens 2048、停止符 [151645, 151643]），vLLM bf16、`LLM(seed=20261220)`、不读模型自带的 generation_config；同一个 verifier 判分。初始模型测 1 次，三个最终权重各测 1 次（每个模型只测 1 次，没有重复采样，评测本身的随机波动没有单独估）。
+- 启动核对（各次训练的 `run_meta.json`）：1e-6：模板核对 全部通过、第 1 步 prompt 128 / 128 和题单渲染结果相同、max_steps 32、学习率 1e-06、停止原因 无；3e-6：模板核对 全部通过、第 1 步 prompt 128 / 128 和题单渲染结果相同、max_steps 32、学习率 3e-06、停止原因 无；1e-5：模板核对 全部通过、第 1 步 prompt 128 / 128 和题单渲染结果相同、max_steps 32、学习率 1e-05、停止原因 无。
+
+### 开发集结果（分母：80 道 × 4 = 320 个回答）
+
+| 模型 | 正确率 | 可解析率（correct + wrong） | 可解析率（multi_value、hedged 也算） | 截断率 | 平均长度（token） | error |
+|---|---|---|---|---|---:|---:|
+| 初始模型 | 180 / 320 = 56.2% | 278 / 320 = 86.9% | 280 / 320 = 87.5% | 40 / 320 = 12.5% | 790.9 | 0 |
+| lr 1e-6 | 174 / 320 = 54.4% | 283 / 320 = 88.4% | 286 / 320 = 89.4% | 34 / 320 = 10.6% | 781.4 | 0 |
+| lr 3e-6 | 181 / 320 = 56.6% | 267 / 320 = 83.4% | 271 / 320 = 84.7% | 49 / 320 = 15.3% | 860.9 | 0 |
+| lr 1e-5 | 155 / 320 = 48.4% | 227 / 320 = 70.9% | 227 / 320 = 70.9% | 93 / 320 = 29.1% | 1089.9 | 0 |
+
+### 按题配对（训练后 − 初始，每题 4 次里答对的次数）
+
+| 学习率 | 题数 | 差的均值（次 / 题） | 标准误（按 80 道） | 均值 / 标准误 | 折合正确率（百分点） | 变好 / 变差 / 不变（题） | 参考：按 40 个题组聚类的标准误 |
+|---|---:|---:|---:|---:|---:|---|---:|
+| 1e-6 | 80 | -0.075 | 0.068 | -1.10 | -1.9 ± 1.7 | 7 / 11 / 62 | 0.068（40 个题组） |
+| 3e-6 | 80 | +0.013 | 0.077 | +0.16 | +0.3 ± 1.9 | 13 / 12 / 55 | 0.063（40 个题组） |
+| 1e-5 | 80 | -0.312 | 0.088 | -3.54 | -7.8 ± 2.2 | 5 / 21 / 54 | 0.102（40 个题组） |
+
+### 训练曲线（TRL 每步日志；每步 32 道、128 个回答，每步的题都不同）
+
+**lr 1e-6**（32 步）
+
+| 步 | 学习率 | 平均奖励 | 有对有错占比 | 平均长度 | 熵 | 梯度范数 | IS 修改比例 | logp 差 | 用时（秒） |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1e-06 | 0.664 | 0.250 | 648.4 | 0.1781 | 0.3131 | 0.0391 | 0.0081 | 28.2 |
+| 2 | 9.69e-07 | 0.562 | 0.312 | 711.1 | 0.1544 | 0.2763 | 0.0156 | 0.0073 | 30.1 |
+| 3 | 9.37e-07 | 0.633 | 0.188 | 655.6 | 0.1623 | 0.2343 | 0.0234 | 0.0075 | 28.9 |
+| 4 | 9.06e-07 | 0.719 | 0.281 | 629.2 | 0.1675 | 0.3599 | 0.0234 | 0.0080 | 27.7 |
+| 5 | 8.75e-07 | 0.703 | 0.125 | 713.6 | 0.1671 | 0.2242 | 0.0391 | 0.0077 | 31.6 |
+| 6 | 8.44e-07 | 0.688 | 0.250 | 750.9 | 0.1724 | 0.3245 | 0.0312 | 0.0076 | 33.2 |
+| 7 | 8.12e-07 | 0.602 | 0.281 | 713.6 | 0.1850 | 0.2101 | 0.0625 | 0.0080 | 30.2 |
+| 8 | 7.81e-07 | 0.664 | 0.125 | 638.8 | 0.1733 | 0.3123 | 0.0156 | 0.0082 | 30.9 |
+| 9 | 7.5e-07 | 0.602 | 0.188 | 827.8 | 0.1631 | 0.1702 | 0.0312 | 0.0076 | 35.2 |
+| 10 | 7.19e-07 | 0.656 | 0.375 | 636.4 | 0.1682 | 0.2719 | 0.0078 | 0.0079 | 28.6 |
+| 11 | 6.87e-07 | 0.602 | 0.156 | 697.9 | 0.1773 | 0.2887 | 0.0391 | 0.0082 | 30.0 |
+| 12 | 6.56e-07 | 0.680 | 0.312 | 631.0 | 0.1685 | 0.2444 | 0.0391 | 0.0080 | 27.4 |
+| 13 | 6.25e-07 | 0.820 | 0.188 | 671.1 | 0.1614 | 0.3278 | 0.0234 | 0.0079 | 29.8 |
+| 14 | 5.94e-07 | 0.656 | 0.219 | 671.7 | 0.1629 | 0.2453 | 0.0312 | 0.0073 | 28.7 |
+| 15 | 5.63e-07 | 0.703 | 0.281 | 477.7 | 0.1348 | 0.4452 | 0.0234 | 0.0073 | 23.3 |
+| 16 | 5.31e-07 | 0.648 | 0.312 | 670.8 | 0.1623 | 0.2613 | 0.0391 | 0.0076 | 28.3 |
+| 17 | 5e-07 | 0.672 | 0.219 | 719.4 | 0.1764 | 0.3070 | 0.0156 | 0.0078 | 30.8 |
+| 18 | 4.69e-07 | 0.758 | 0.219 | 555.5 | 0.1411 | 0.2903 | 0.0156 | 0.0072 | 25.1 |
+| 19 | 4.37e-07 | 0.766 | 0.062 | 543.5 | 0.1641 | 0.1148 | 0.0234 | 0.0081 | 24.8 |
+| 20 | 4.06e-07 | 0.609 | 0.188 | 790.9 | 0.1893 | 0.2224 | 0.0469 | 0.0082 | 33.4 |
+| 21 | 3.75e-07 | 0.719 | 0.250 | 618.5 | 0.1608 | 0.3762 | 0.0078 | 0.0076 | 28.2 |
+| 22 | 3.44e-07 | 0.633 | 0.250 | 736.1 | 0.1823 | 0.4695 | 0.0391 | 0.0080 | 32.1 |
+| 23 | 3.12e-07 | 0.727 | 0.188 | 529.5 | 0.1476 | 0.2772 | 0.0156 | 0.0076 | 24.9 |
+| 24 | 2.81e-07 | 0.398 | 0.344 | 836.3 | 0.1808 | 0.2766 | 0.0469 | 0.0079 | 35.2 |
+| 25 | 2.5e-07 | 0.789 | 0.156 | 515.7 | 0.1292 | 0.2652 | 0.0156 | 0.0067 | 24.3 |
+| 26 | 2.19e-07 | 0.531 | 0.188 | 833.0 | 0.1938 | 0.2155 | 0.0781 | 0.0083 | 36.6 |
+| 27 | 1.88e-07 | 0.742 | 0.188 | 616.9 | 0.1612 | 0.2067 | 0.0391 | 0.0076 | 28.1 |
+| 28 | 1.56e-07 | 0.617 | 0.219 | 760.8 | 0.1546 | 0.2616 | 0.0312 | 0.0074 | 31.9 |
+| 29 | 1.25e-07 | 0.727 | 0.375 | 603.6 | 0.1535 | 0.3908 | 0.0156 | 0.0076 | 26.8 |
+| 30 | 9.38e-08 | 0.672 | 0.281 | 604.1 | 0.1743 | 0.2761 | 0.0234 | 0.0078 | 26.6 |
+| 31 | 6.25e-08 | 0.602 | 0.250 | 659.1 | 0.1676 | 0.3386 | 0.0312 | 0.0080 | 28.8 |
+| 32 | 3.12e-08 | 0.766 | 0.156 | 642.1 | 0.1646 | 0.1747 | 0.0078 | 0.0077 | 28.0 |
+
+**lr 3e-6**（32 步）
+
+| 步 | 学习率 | 平均奖励 | 有对有错占比 | 平均长度 | 熵 | 梯度范数 | IS 修改比例 | logp 差 | 用时（秒） |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 3e-06 | 0.664 | 0.250 | 648.4 | 0.1781 | 0.3131 | 0.0391 | 0.0081 | 28.3 |
+| 2 | 2.91e-06 | 0.617 | 0.375 | 681.9 | 0.1576 | 0.3347 | 0.0312 | 0.0073 | 29.3 |
+| 3 | 2.81e-06 | 0.633 | 0.281 | 631.0 | 0.1638 | 0.3794 | 0.0234 | 0.0077 | 28.4 |
+| 4 | 2.72e-06 | 0.703 | 0.344 | 636.9 | 0.1733 | 0.2627 | 0.0156 | 0.0080 | 27.6 |
+| 5 | 2.62e-06 | 0.680 | 0.125 | 747.2 | 0.1692 | 0.2458 | 0.0312 | 0.0078 | 32.7 |
+| 6 | 2.53e-06 | 0.695 | 0.156 | 759.8 | 0.1815 | 0.3689 | 0.0469 | 0.0080 | 33.7 |
+| 7 | 2.44e-06 | 0.555 | 0.312 | 723.4 | 0.1842 | 0.1953 | 0.0391 | 0.0081 | 30.5 |
+| 8 | 2.34e-06 | 0.625 | 0.156 | 671.1 | 0.1920 | 0.2723 | 0.0391 | 0.0083 | 31.7 |
+| 9 | 2.25e-06 | 0.609 | 0.219 | 840.6 | 0.1800 | 0.2617 | 0.0391 | 0.0078 | 35.9 |
+| 10 | 2.16e-06 | 0.672 | 0.344 | 681.6 | 0.1864 | 0.2765 | 0.0156 | 0.0083 | 29.8 |
+| 11 | 2.06e-06 | 0.602 | 0.062 | 784.6 | 0.2009 | 0.1024 | 0.0391 | 0.0083 | 32.9 |
+| 12 | 1.97e-06 | 0.680 | 0.312 | 748.9 | 0.2048 | 0.3039 | 0.0156 | 0.0086 | 31.6 |
+| 13 | 1.87e-06 | 0.750 | 0.156 | 781.1 | 0.1923 | 0.1657 | 0.0312 | 0.0082 | 33.2 |
+| 14 | 1.78e-06 | 0.633 | 0.188 | 792.5 | 0.1918 | 0.1835 | 0.0312 | 0.0080 | 32.9 |
+| 15 | 1.69e-06 | 0.750 | 0.281 | 513.1 | 0.1625 | 0.4238 | 0.0234 | 0.0080 | 24.0 |
+| 16 | 1.59e-06 | 0.633 | 0.281 | 800.8 | 0.1875 | 0.2861 | 0.0469 | 0.0080 | 32.2 |
+| 17 | 1.5e-06 | 0.648 | 0.219 | 824.4 | 0.2026 | 0.2202 | 0.0469 | 0.0081 | 34.1 |
+| 18 | 1.41e-06 | 0.750 | 0.250 | 651.4 | 0.1608 | 0.2137 | 0.0312 | 0.0074 | 28.1 |
+| 19 | 1.31e-06 | 0.789 | 0.062 | 629.7 | 0.1990 | 0.0890 | 0.0156 | 0.0086 | 27.2 |
+| 20 | 1.22e-06 | 0.594 | 0.188 | 858.7 | 0.2131 | 0.1930 | 0.0625 | 0.0087 | 35.4 |
+| 21 | 1.13e-06 | 0.734 | 0.031 | 716.1 | 0.1962 | 0.0798 | 0.0391 | 0.0085 | 31.1 |
+| 22 | 1.03e-06 | 0.609 | 0.281 | 806.9 | 0.2203 | 0.2059 | 0.0156 | 0.0091 | 34.2 |
+| 23 | 9.37e-07 | 0.742 | 0.250 | 621.3 | 0.1716 | 0.2627 | 0.0078 | 0.0078 | 27.3 |
+| 24 | 8.44e-07 | 0.375 | 0.156 | 954.4 | 0.2103 | 0.1960 | 0.0312 | 0.0087 | 39.2 |
+| 25 | 7.5e-07 | 0.828 | 0.156 | 548.5 | 0.1609 | 0.1956 | 0.0234 | 0.0077 | 23.1 |
+| 26 | 6.56e-07 | 0.531 | 0.125 | 875.0 | 0.2259 | 0.0949 | 0.0234 | 0.0088 | 37.5 |
+| 27 | 5.63e-07 | 0.719 | 0.156 | 689.2 | 0.1933 | 0.1787 | 0.0078 | 0.0084 | 29.8 |
+| 28 | 4.69e-07 | 0.602 | 0.219 | 826.9 | 0.1811 | 0.1285 | 0.0703 | 0.0078 | 33.3 |
+| 29 | 3.75e-07 | 0.719 | 0.312 | 701.1 | 0.1838 | 0.2296 | 0.0469 | 0.0081 | 29.5 |
+| 30 | 2.81e-07 | 0.695 | 0.188 | 693.1 | 0.2036 | 0.1990 | 0.0547 | 0.0085 | 29.2 |
+| 31 | 1.88e-07 | 0.625 | 0.094 | 750.9 | 0.1993 | 0.2169 | 0.0234 | 0.0084 | 31.4 |
+| 32 | 9.38e-08 | 0.750 | 0.344 | 767.9 | 0.1963 | 0.3457 | 0.0391 | 0.0084 | 32.1 |
+
+**lr 1e-5**（32 步）
+
+| 步 | 学习率 | 平均奖励 | 有对有错占比 | 平均长度 | 熵 | 梯度范数 | IS 修改比例 | logp 差 | 用时（秒） |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1e-05 | 0.664 | 0.250 | 648.4 | 0.1781 | 0.3132 | 0.0391 | 0.0081 | 28.3 |
+| 2 | 9.69e-06 | 0.602 | 0.344 | 690.5 | 0.1647 | 0.3121 | 0.0156 | 0.0077 | 29.8 |
+| 3 | 9.38e-06 | 0.656 | 0.250 | 669.3 | 0.1763 | 0.2593 | 0.0156 | 0.0080 | 29.3 |
+| 4 | 9.06e-06 | 0.711 | 0.375 | 652.0 | 0.1788 | 0.3592 | 0.0234 | 0.0082 | 27.9 |
+| 5 | 8.75e-06 | 0.633 | 0.250 | 784.1 | 0.1867 | 0.2340 | 0.0078 | 0.0080 | 33.2 |
+| 6 | 8.44e-06 | 0.641 | 0.188 | 824.5 | 0.1979 | 0.1910 | 0.0391 | 0.0087 | 35.3 |
+| 7 | 8.13e-06 | 0.625 | 0.344 | 844.8 | 0.2153 | 0.2651 | 0.0547 | 0.0088 | 33.5 |
+| 8 | 7.81e-06 | 0.656 | 0.188 | 783.7 | 0.2052 | 0.0952 | 0.0078 | 0.0085 | 34.5 |
+| 9 | 7.5e-06 | 0.555 | 0.250 | 947.9 | 0.2209 | 0.2120 | 0.0391 | 0.0092 | 38.7 |
+| 10 | 7.19e-06 | 0.672 | 0.250 | 863.9 | 0.2240 | 0.1082 | 0.0391 | 0.0092 | 34.8 |
+| 11 | 6.87e-06 | 0.609 | 0.156 | 899.9 | 0.2306 | 0.2628 | 0.0547 | 0.0093 | 36.3 |
+| 12 | 6.56e-06 | 0.711 | 0.312 | 816.7 | 0.2326 | 0.2012 | 0.0234 | 0.0092 | 33.0 |
+| 13 | 6.25e-06 | 0.703 | 0.250 | 908.0 | 0.2247 | 0.1793 | 0.0391 | 0.0092 | 37.1 |
+| 14 | 5.94e-06 | 0.555 | 0.344 | 838.1 | 0.2225 | 0.3042 | 0.0312 | 0.0085 | 34.0 |
+| 15 | 5.62e-06 | 0.695 | 0.250 | 660.0 | 0.2188 | 0.2584 | 0.0391 | 0.0091 | 28.1 |
+| 16 | 5.31e-06 | 0.555 | 0.281 | 929.1 | 0.2475 | 0.1877 | 0.0547 | 0.0090 | 36.4 |
+| 17 | 5e-06 | 0.648 | 0.219 | 929.8 | 0.2756 | 0.1887 | 0.0547 | 0.0094 | 37.2 |
+| 18 | 4.69e-06 | 0.750 | 0.219 | 710.5 | 0.2319 | 0.2096 | 0.0312 | 0.0085 | 29.1 |
+| 19 | 4.37e-06 | 0.711 | 0.219 | 771.2 | 0.2758 | 0.1520 | 0.0391 | 0.0094 | 31.7 |
+| 20 | 4.06e-06 | 0.523 | 0.344 | 1012.6 | 0.2983 | 0.1712 | 0.0391 | 0.0095 | 40.6 |
+| 21 | 3.75e-06 | 0.602 | 0.344 | 886.1 | 0.2954 | 0.2021 | 0.0391 | 0.0095 | 36.3 |
+| 22 | 3.44e-06 | 0.641 | 0.219 | 987.3 | 0.3107 | 0.1320 | 0.0391 | 0.0097 | 40.6 |
+| 23 | 3.12e-06 | 0.703 | 0.125 | 777.0 | 0.2685 | 0.1594 | 0.0312 | 0.0090 | 31.8 |
+| 24 | 2.81e-06 | 0.445 | 0.219 | 1137.6 | 0.3034 | 0.1603 | 0.0234 | 0.0095 | 45.0 |
+| 25 | 2.5e-06 | 0.867 | 0.156 | 632.6 | 0.2384 | 0.1618 | 0.0234 | 0.0084 | 27.2 |
+| 26 | 2.19e-06 | 0.523 | 0.156 | 1147.3 | 0.3145 | 0.1308 | 0.0391 | 0.0096 | 46.8 |
+| 27 | 1.87e-06 | 0.758 | 0.062 | 837.6 | 0.2927 | 0.2028 | 0.0234 | 0.0093 | 34.1 |
+| 28 | 1.56e-06 | 0.672 | 0.219 | 1003.5 | 0.2954 | 0.1652 | 0.0469 | 0.0092 | 39.3 |
+| 29 | 1.25e-06 | 0.766 | 0.188 | 827.5 | 0.2856 | 0.1234 | 0.0469 | 0.0093 | 33.3 |
+| 30 | 9.38e-07 | 0.688 | 0.281 | 875.9 | 0.3104 | 0.2512 | 0.0234 | 0.0096 | 35.2 |
+| 31 | 6.25e-07 | 0.602 | 0.250 | 945.7 | 0.3112 | 0.2150 | 0.0312 | 0.0098 | 37.8 |
+| 32 | 3.12e-07 | 0.711 | 0.250 | 1000.7 | 0.3011 | 0.2498 | 0.0391 | 0.0095 | 39.6 |
+
+各学习率汇总（第 1–32 步）：
+
+| 学习率 | 平均奖励：第 1–8 步 → 第 25–32 步 | 平均长度：第 1–8 步 → 第 25–32 步 | 熵：第 1–8 步 → 第 25–32 步 | IS 修改比例（均值 / 最大） | logp 差（均值） | 3 层参数相对变化（差的范数 / 初始范数） | 每步用时（第 2–32 步均值） |
+|---|---|---|---|---|---|---|---|
+| 1e-6 | 0.654 → 0.681 | 683 → 654 | 0.1700 → 0.1624 | 0.0293 / 0.0781 | 0.0077 | 1.19e-04、1.31e-04、1.23e-04 | 29.3 |
+| 3e-6 | 0.646 → 0.684 | 687 → 732 | 0.1750 → 0.1930 | 0.0327 / 0.0703 | 0.0082 | 3.65e-04、3.98e-04、3.62e-04 | 31.3 |
+| 1e-5 | 0.648 → 0.698 | 737 → 909 | 0.1879 → 0.2937 | 0.0342 / 0.0547 | 0.0090 | 1.19e-03、1.31e-03、1.22e-03 | 35.1 |
+
+平均奖励、长度按步比较时要注意：每步是不同的 32 道题，题目难度本身会让这些数上下跳。
+
+### 按事先定的规则选学习率
+
+| 学习率 | NaN | 梯度范数最大 / 前 4 步中位数 | 平均长度相对第 1 步的最大变化（第几步） | 开发集可解析率比初始掉了多少（百分点；正数 = 掉，负数 = 升） | 稳定？ |
+|---|---|---|---|---|---|
+| 1e-6 | 无 | 0.4695 / 0.2947 = 1.59 倍 | 29.0%（第 24 步） | -1.6 | 是 |
+| 3e-6 | 无 | 0.4238 / 0.3239 = 1.31 倍 | 47.2%（第 24 步） | +3.4 | 是 |
+| 1e-5 | 无 | 0.3592 / 0.3126 = 1.15 倍 | 77.0%（第 26 步） | +15.9 | 否：平均长度第 26 步比第 1 步变化 77.0%；可解析率掉 15.9 个点 |
+
+结论：**32 步看不出变化**：稳定的配置里，开发集正确率的配对提升都在 2 个标准误以内（提升最大的是 3e-6：+0.013 次 / 题，2 × 标准误 = 0.153）。按规则停下等用户定，不加步数、不换学习率。
+
+### 用时和产物
+
+- GPU 墙钟（`stages.tsv` 各段相加，从第一次评测开始到最后一次评测结束）：3,623 秒 = 1.01 小时，按 5.59 元 / 小时约 5.63 元；没到 2 小时的停止线。
+
+| 段 | 开始 | 结束 | 秒 | 退出码 |
+|---|---|---|---:|---:|
+| eval_init | 2026-12-21 22:23:47 | 2026-12-21 22:24:44 | 57 | 0 |
+| train_lr1e-6 | 2026-12-21 22:24:44 | 2026-12-21 22:41:25 | 1001 | 0 |
+| eval_lr1e-6 | 2026-12-21 22:41:25 | 2026-12-21 22:43:10 | 105 | 0 |
+| train_lr3e-6 | 2026-12-21 22:43:11 | 2026-12-21 23:00:51 | 1060 | 0 |
+| eval_lr3e-6 | 2026-12-21 23:00:51 | 2026-12-21 23:02:38 | 107 | 0 |
+| train_lr1e-5 | 2026-12-21 23:02:38 | 2026-12-21 23:22:17 | 1179 | 0 |
+| eval_lr1e-5 | 2026-12-21 23:22:17 | 2026-12-21 23:24:11 | 114 | 0 |
+
+- 权重：三次训练的最终权重都在评测完后删了（实例 `deleted_weights.txt` 记了 3 条）。日志、每步记录、评测回答拷回本地 `data/aplus/step3_evidence/lrpilot/`（不提交）。
+- 评测用时：初始 加载 18.0 秒、生成 24.9 秒、判分 1.1 秒；1e-6 加载 62.9 秒、生成 24.5 秒、判分 1.1 秒；3e-6 加载 61.7 秒、生成 27.0 秒、判分 1.1 秒；1e-5 加载 62.2 秒、生成 34.7 秒、判分 1.1 秒。
+- 版本：verifier sha256 `592ffbd2eae08727…`；grpo_run.py sha256 `5721a0c733930ef8…`；lr_eval.py sha256 `13a8225bb451f3d9…`。
+
+### 局限
+
+- 每个配置只训练 1 次、每个模型只评测 1 次（单种子）；80 道题来自 40 个题组，同组两道不独立，按 80 道算的标准误偏乐观（聚类的标准误另列）。
+- 开发集只有 80 道，能测出的差别有限；「看不出变化」不等于没有变化。
+- 学习率线性降到 0，32 步里后半段学习率很小；三个学习率之间的比较也受这个调度影响。
+- 训练题单没有用 split_check 的训练清单复查（--train_list）重新查和开发集的重叠；排除靠的是切分时按题组隔离（开发集选入前已做重叠检查）。
+
+## 七、「答案不完整」初筛（训练侧候选，只出清单）
+
+脚本 `scripts/aplus/incomplete_screen.py`（规则写在文件开头）。低成本初筛：按题面字面写法找「要求不止一个量」的题，**肯定有漏判和误判**（换种说法问两个量的会漏；and、respectively、问号出现在已知条件里的会误判），命中不等于答案不完整。不删题、不改任何清单、不调 API、不用 GPU。测试、开发没看（要不要查，12-22 独立审查时定）。
+
+- 范围：训练侧候选 24,792 道题、5,344 个题组（split = train 的题组在 c9 合格对里出现过的题；含 36 个像 GSM8K 的题组 75 道、题组 509576 12 道）。
+- 命中：**991 道题**（占 4.0%），涉及 **222 个题组**（占 4.2%）；其中在像 GSM8K 的题组里 2 道。
+- 命中的题里，标准答案只有一个值的：**991 道**（100.0%）；多个值 0 道、拆不出值 0 道。（拆值用 verifier 判分时同一套 clean → normalize → _values。）
+- 题组 509576（用来检验规则）：12 道里命中 12 道——pid 564262 命中 R1 and_cost、R4 find_and（标准答案 `775`）；pid 567822 命中 R1 and_cost、R4 find_and（标准答案 `675`）；pid 580118 命中 R1 and_cost、R4 find_and（标准答案 `759.36`）；pid 583211 命中 R1 and_cost、R4 find_and（标准答案 `959`）；pid 591271 命中 R1 and_cost、R4 find_and（标准答案 `675`）；pid 602542 命中 R1 and_cost、R4 find_and（标准答案 `675`）；pid 607073 命中 R1 and_cost、R4 find_and（标准答案 `725`）；pid 607657 命中 R1 and_cost、R4 find_and（标准答案 `600`）；pid 621388 命中 R1 and_cost、R4 find_and（标准答案 `600`）；pid 645601 命中 R1 and_cost、R4 find_and（标准答案 `759.36`）；pid 647347 命中 R1 and_cost、R4 find_and（标准答案 `625`）；pid 677933 命中 R1 and_cost、R4 find_and（标准答案 `675`）。
+
+按来源拆：
+
+| 来源 | 候选题数 | 命中题数 | 命中占比 | 命中题组数 | 命中且标准答案一个值 |
+|---|---:|---:|---:|---:|---:|
+| amc_aime | 44 | 4 | 9.1% | 4 | 4 |
+| aops_forum | 19 | 2 | 10.5% | 2 | 2 |
+| cn_k12 | 137 | 2 | 1.5% | 1 | 2 |
+| olympiads | 576 | 65 | 11.3% | 25 | 65 |
+| orca_math | 14,955 | 731 | 4.9% | 131 | 731 |
+| synthetic_math | 9,061 | 187 | 2.1% | 65 | 187 |
+| 合计 | 24,792 | 991 | 4.0% | 222 | 991 |
+
+按规则拆（一道题可以命中多条）：
+
+| 规则 | 命中题数 |
+|---|---:|
+| R1 and_cost | 61 |
+| R2 respectively | 698 |
+| R3 how_x_and_how | 0 |
+| R4 find_and | 153 |
+| R5 what_and_what | 0 |
+| R6 multi_qmark | 58 |
+| R7 numbered_parts | 47 |
+
+### 抽样 30 道（种子 20261224：命中的抽 20 道、没命中的抽 10 道）
+
+只列题面、标准答案和命中的规则，不判断是不是真的不完整。人工核对表：`results/aplus/incomplete_sample30_review.csv`（最后一列留给用户填，不提交）；命中的全部题：`data/aplus/step3_evidence/incomplete_hits.csv`（不提交）。
+
+| 序号 | 组 | pid | 题组 | 来源 | 命中的规则 | 标准答案 | 题面全文 |
+|---|---|---|---|---|---|---|---|
+| 1 | 命中 | 3413 | 2964 | olympiads | R2 respectively | `9:7` | 5. A circle with center $O$, inscribed in triangle $P Q R$, touches its sides $P Q, Q R$ and $R P$ at points $C, A$ and $B$ respectively. Lines $B O$ and $C O$ intersect sides $P Q$ and $P R$ at points $K$ and $L$ respectively. Find the ratio $Q A: A R$, if $K Q=3, Q R=16, L R=1$. |
+| 2 | 命中 | 3786 | 2880 | olympiads | R2 respectively | `\frac{7}{6}` | 6. [4 points] Two parallel lines $\ell_{1}$ and $\ell_{2}$ touch the circle $\omega_{1}$ with center $O_{1}$ at points $A$ and $B$ respectively. The circle $\omega_{2}$ with center $O_{2}$ touches the line $\ell_{1}$ at point $D$, intersects the line $\ell_{2}$ at points $B$ and $E$, and intersects the circle $\omega_{1}$ again at point $C$ (with point $O_{2}$ lying between the lines $\ell_{1}$ and $\ell_{2}$). It is known that the ratio of the area of quadrilateral $B O_{1} C O_{2}$ to the area of triangle $O_{2} B E$ is $\frac{6}{5}$. Find the ratio of the radii of the circles $\omega_{2}$ and $\omega_{1}$. |
+| 3 | 命中 | 8517 | 6718 | olympiads | R7 numbered_parts | `\frac{675}{2023}` | 3. Let $p(x)=x^{2}+3 x+2$. Compute the product  $$ \left(1-\frac{2}{p(1)}\right) \cdot\left(1-\frac{2}{p(2)}\right) \cdot\left(1-\frac{2}{p(3)}\right) \cdots\left(1-\frac{2}{p(2022)}\right) $$ |
+| 4 | 命中 | 554507 | 501205 | orca_math | R2 respectively | `40` | a bag contains an equal number of one rupee , 50 paise and 25 paise coins respectively . if the total value is 70 , how many coins of each type are there ? |
+| 5 | 命中 | 565297 | 497475 | orca_math | R2 respectively | `12` | two bullet trains of equal lengths take 10 seconds and 15 seconds respectively to cross a telegraph post . if the length of each bullet train be 120 metres , in what time ( in seconds ) will they cross each other travelling in opposite direction ? |
+| 6 | 命中 | 586999 | 502860 | orca_math | R6 multi_qmark | `40` | the ratio between the number of sheep and the number of horses at the stewar farm is 5 to 7 . if each of horse is fed 230 ounces of horse food per day and the farm needs a total 12880 ounces of horse food per day . what is number sheep in the form ? ? |
+| 7 | 命中 | 594969 | 528534 | orca_math | R2 respectively | `\$196` | julie put half of her savings in a savings account that pays an annual simple interest and half in a savings account that pays an annual compound interest . after two years she earned $ 112 and $ 120 from the simple interest account and the compound interest account respectively . if the interest rates for both accounts were the same , what was the amount of julie ' s initial savings ? |
+| 8 | 命中 | 610911 | 499774 | orca_math | R2 respectively | `1200` | A, B, and C started a business with capitals of Rs. 8000, Rs. 10000, and Rs. 12000 respectively. At the end of the year, the profit share of B is Rs. 3000. What is the difference between the profit shares of A and C? |
+| 9 | 命中 | 631339 | 505187 | orca_math | R4 find_and | `145` | find the number , difference between number and its 3 / 5 is 58 . |
+| 10 | 命中 | 634947 | 498564 | orca_math | R4 find_and | `20` | Find the area of a quadrilateral when one of its diagonals is some length and its off sets are 9 cm and 6 cm. The area of the quadrilateral is 150 cm². What is the length of the diagonal? |
+| 11 | 命中 | 635253 | 496013 | orca_math | R2 respectively | `52.00` | a school has 4 section of chemistry in class x having 60 , 35 , 45 and 42 students . the mean marks obtained in chemistry test are 50 , 60 , 55 and 45 respectively for the 4 sections . determine the overall average of marks per student . |
+| 12 | 命中 | 644315 | 505822 | orca_math | R1 and_cost | `3600` | The owner of a furniture shop charges his customer 20% more than the cost price. A customer paid a certain amount for a computer table, and the cost price of the computer table was Rs. 3000. How much did the customer pay for the computer table? |
+| 13 | 命中 | 650899 | 525483 | orca_math | R2 respectively | `2520` | x and y started a business by investing Rs. 36000 and Rs. 42000 respectively. After 4 months, z joined in the business with an investment of Rs. 48000. The total profit was Rs. 13860. What was z's share in the profit? |
+| 14 | 命中 | 666685 | 497475 | orca_math | R2 respectively | `11.67` | Two trains of equal lengths take 10 sec and 14 sec respectively to cross a telegraph post. If the length of each train is 120 m, in what time will they cross each other traveling in opposite directions? |
+| 15 | 命中 | 679949 | 555129 | orca_math | R2 respectively | `899.92` | Two trains are moving in opposite directions with speeds of 210 km/hr and 90 km/hr respectively. One train has a length of 1.10 km and they cross each other in 24 seconds. What is the length of the other train? |
+| 16 | 命中 | 684694 | 522916 | orca_math | R2 respectively | `20` | Two pipes can fill the cistern in 10 hr and 12 hr respectively, while the third empty it in some hours. If all pipes are opened simultaneously, then the cistern will be filled in 7.5 hr. How many hours does it take for the third pipe to empty the cistern? |
+| 17 | 命中 | 785982 | 621952 | synthetic_math | R2 respectively | `600` | In trapezoid $ABCD$ with $\overline{BC}\parallel\overline{AD}$, let $BC = 1200$ and $AD = 2400$. Let $\angle A = 45^\circ$, $\angle D = 45^\circ$, and $M$ and $N$ be the midpoints of $\overline{BC}$ and $\overline{AD}$, respectively. Find the length $MN$. |
+| 18 | 命中 | 786396 | 178224 | synthetic_math | R2 respectively | `423` | The sequences of positive integers $1,a_2, a_3, \dots$ and $1,b_2, b_3, \dots$ are an increasing arithmetic sequence and an increasing geometric sequence, respectively. Let $c_n=a_n+b_n$. There is an integer $k$ such that $c_{k-1}=200$ and $c_{k+1}=1200$. Find $c_k$. |
+| 19 | 命中 | 793605 | 615020 | synthetic_math | R2 respectively | `79` | The 4th and 6th terms of an arithmetic sequence are 23 and 51, respectively. What is the 8th term of the same sequence? |
+| 20 | 命中 | 877304 | 620314 | synthetic_math | R2 respectively | `\frac{243}{16}` | The fifth and sixth terms of a geometric sequence are 48 and 64, respectively. What is the first term of the sequence? |
+| 21 | 没命中 | 564800 | 503751 | orca_math | — | `41` | Emily was planting vegetables in her garden. She started with some seeds and planted 29 of them in the big garden and in each of her small gardens put 4 seeds each. Emily had 3 small gardens. How many seeds did Emily start with? |
+| 22 | 没命中 | 601834 | 496212 | orca_math | — | `288` | A van takes 6 hours to cover a certain distance. To cover the same distance in 3/2 of the previous time, the speed in kmph should be maintained at 32. What is the distance covered by the van? |
+| 23 | 没命中 | 602245 | 495717 | orca_math | — | `875` | A 750 m long train crosses a platform in 65 sec while it crosses a signal pole in 30 sec. What is the length of the platform? |
+| 24 | 没命中 | 610755 | 498213 | orca_math | — | `2` | a contractor is engaged for 30 days on the condition thathe receives rs . 25 for each day he works & is fined rs . 7.50 for each day is absent . he gets rs . 685 in all . for how many days was he absent ? |
+| 25 | 没命中 | 635283 | 500497 | orca_math | — | `4350` | a , b and c invest in the ratio of 3 : 4 : 5 . the percentage of return on their investments are in the ratio of 6 : 5 : 4 . find the total earnings , if b earns rs . 150 more than a : |
+| 26 | 没命中 | 636158 | 513346 | orca_math | — | `2691` | A sum of money is lent into two parts so that the interest on the first part for 8 years at 3% per annum may be equal to the interest on the second part for 3 years at 5% per annum. The second sum is Rs. 1656. What is the total sum lent? |
+| 27 | 没命中 | 756601 | 625955 | synthetic_math | — | `750 \sqrt{2} \hspace{.6mm} \mathrm{cm}^3` | The areas of three of the faces of a right, rectangular prism are $30 \hspace{.6mm} \mathrm{cm}^2$, $50 \hspace{.6mm} \mathrm{cm}^2$, and $75 \hspace{.6mm} \mathrm{cm}^2$. What is the volume of the prism, in cubic centimeters? |
+| 28 | 没命中 | 826142 | 613895 | synthetic_math | — | `1089` | Find the smallest positive integer $b$ for which $x^2 + bx + 3258$ factors into a product of two binomials, each having integer coefficients. |
+| 29 | 没命中 | 865700 | 625465 | synthetic_math | — | `-3` | The number $a+\sqrt{b}$ and its radical conjugate have a sum of $-6$ and a product of $9$. Find $a+b$. |
+| 30 | 没命中 | 880766 | 617073 | synthetic_math | — | `1` | What is the greatest common divisor of 1729 and 1314? |
+
+输出 sha256：`data/aplus/step3_evidence/incomplete_hits.csv` `a196935680c7f280674c6289ae4ea2f116cf4c66cc48a5502ab6527b45f306fb`；`results/aplus/incomplete_sample30_review.csv` `c1abf3e17906d37bd9dd23c7f5061c3602aad4748b0ee04634c4d7ecb7e0eb5a`。
+
 ## 输入文件 sha256
 
 - `data/aplus/step3_evidence/pilot_run1/completions.jsonl` `59c82afe0ae6b58c75f67b9949ea511345ed5957bd4698e6957f60fa55d88a87`
@@ -555,4 +814,6 @@ PROBLEM_STATUS: INSUFFICIENT_CONDITIONS
 - `data/aplus/step3_evidence/error_test1/completions.jsonl` `1661087ffc63c9941c01a30d0144606c03b38cb3ff2080b887abf5e8cc2df276`
 - `data/aplus/step3_evidence/error_test1/run_meta.json` `2a505e85c65e9050309a5996aa1fdcbc42f6cfe78c8e7159fcd6f9a0dda9503f`
 - `data/aplus/step3_evidence/error_test1/trainer_log.jsonl` `3bb1763cd824092ed565703c687574485206dc6795b9db411e4aa5a56c43845e`
+- `data/aplus/step3_sections/lrpilot.md` `00a55cce77be2a0c845ab7254cc1c37c4464e276a77cd8395b30be2f4c460dd8`
+- `data/aplus/step3_sections/incomplete.md` `45cb4950f4884a57f7b95c63a8a1111bc3f93de7417abc19e6d08891903d3679`
 - 运行时的输入（实例上核过）：`data/aplus/pilot_128.csv` `d6c032924c96983e…`；`scripts/aplus/verifier.py` `7732d0b469cac372…`；`data/aplus/alt_answers_v1.csv` `1c7e12210822e709…`；`data/aplus/presample_200.csv` `14655daf1b1e7a92…`；`data/aplus/presample/presample_B.meta.json` `c39557d87d9e976b…`
