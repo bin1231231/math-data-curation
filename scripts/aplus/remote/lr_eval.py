@@ -16,7 +16,9 @@ A+ 第 3 步学习率试跑的开发集评测（Claude Code 写，12-21；评测
   --seed：LLM(seed=…)，默认 20261220。
   --train_list / --train_sha / --n_train：开发集生成、判分完之后，在同一个 vLLM 引擎里接着生成这份题单
     （开发集仍是加载后的第一次生成，和学习率试跑的评测顺序一样），每题 4 个回答，写 completions_train128.jsonl。
-用法：见 run_lrpilot.sh、run_diag96.sh
+12-22 晚加（按通过率分层的 96 步试跑要用）：--no_dev：不生成开发集，只生成 --train_list（初始模型的开发集回答直接用 diag96
+  存下的，不重新采样）。这时训练题是加载后的第一次生成，不写 completions.jsonl。
+用法：见 run_lrpilot.sh、run_diag96.sh、run_strat96.sh
 """
 import argparse
 import hashlib
@@ -54,7 +56,10 @@ def main():
     ap.add_argument('--train_list', default=None, help='第二份题单（相对 --repo）')
     ap.add_argument('--train_sha', default=None)
     ap.add_argument('--n_train', type=int, default=128)
+    ap.add_argument('--no_dev', action='store_true')
     args = ap.parse_args()
+    if args.no_dev and not args.train_list:
+        sys.exit('--no_dev 要和 --train_list 一起给')
 
     out = Path(args.out)
     if out.exists():
@@ -133,10 +138,12 @@ def main():
         return dict(file=fname, n=len(rows), generate_seconds=gen_s, grade_seconds=round(time.perf_counter() - t2, 1),
                     grade_failed=len(failed), status_counts=st, gen_tokens=sum(r['n_tokens'] for r in rows), acc=round(acc, 4))
 
-    d = run('dev', dev, 'completions.jsonl')
-    # 学习率试跑时 eval_meta 的这几项是开发集的，保持同名
-    meta.update(generate_seconds=d['generate_seconds'], grade_seconds=d['grade_seconds'], grade_failed=d['grade_failed'],
-                n=d['n'], status_counts=d['status_counts'], gen_tokens=d['gen_tokens'], lists=dict(dev=d))
+    meta['lists'] = {}
+    if not args.no_dev:
+        d = run('dev', dev, 'completions.jsonl')
+        # 学习率试跑时 eval_meta 的这几项是开发集的，保持同名
+        meta.update(generate_seconds=d['generate_seconds'], grade_seconds=d['grade_seconds'], grade_failed=d['grade_failed'],
+                    n=d['n'], status_counts=d['status_counts'], gen_tokens=d['gen_tokens'], lists=dict(dev=d))
     if tr is not None:
         meta['lists']['train128'] = run('train128', tr, 'completions_train128.jsonl')
     meta['finished'] = time.strftime('%F %T')

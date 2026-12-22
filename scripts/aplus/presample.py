@@ -19,6 +19,8 @@ A+ 第 2 步三：两个起点模型的预采样（Claude Code 写，12-20）。
 用法：
   python presample.py --tag A --model_dir /root/autodl-tmp/models/Qwen3-1.7B-Base --revision <commit> \
       --input presample_200.csv --input_sha256 <sha> --out presample_A
+12-22 加（按通过率分层的 96 步试跑要用，不给参数时行为不变）：--seed（LLM 的 seed，默认 20261220）、--expect_n（输入应有几道题，默认 200）；
+  元信息多记脚本自己的 sha256。
 """
 import argparse
 import hashlib
@@ -54,6 +56,8 @@ def main():
     ap.add_argument('--input_sha256', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--gpu_mem', type=float, default=0.85)
+    ap.add_argument('--seed', type=int, default=SEED)
+    ap.add_argument('--expect_n', type=int, default=200)
     args = ap.parse_args()
     out_jsonl, out_meta = Path(args.out + '.jsonl'), Path(args.out + '.meta.json')
     if out_jsonl.exists() or out_meta.exists():
@@ -62,7 +66,7 @@ def main():
     if got != args.input_sha256:
         sys.exit(f'拒绝：{args.input} 的 sha256 是 {got}，和记录不符')
     df = pd.read_csv(args.input)
-    assert len(df) == 200 and df['pid'].is_unique
+    assert len(df) == args.expect_n and df['pid'].is_unique
 
     import torch
     import vllm
@@ -74,7 +78,7 @@ def main():
     stop_ids = [tok.convert_tokens_to_ids(s) for s in stop_strs]
     assert all(isinstance(i, int) and i >= 0 for i in stop_ids), stop_ids
     t_load = time.time()
-    llm = LLM(model=args.model_dir, seed=SEED, dtype='bfloat16', gpu_memory_utilization=args.gpu_mem,
+    llm = LLM(model=args.model_dir, seed=args.seed, dtype='bfloat16', gpu_memory_utilization=args.gpu_mem,
               max_model_len=4096, generation_config='vllm')
     load_s = time.time() - t_load
     sp = SamplingParams(n=N, temperature=TEMPERATURE, top_p=TOP_P, top_k=-1, min_p=0.0, repetition_penalty=1.0,
@@ -98,13 +102,14 @@ def main():
     meta = dict(
         model_tag=args.tag, model_name=args.model_name or ('Qwen/Qwen3-1.7B-Base' if args.tag == 'A' else 'Qwen/Qwen3-1.7B'),
         revision=args.revision, model_dir=args.model_dir, input=args.input, input_sha256=got,
+        script_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         gpu=torch.cuda.get_device_name(0), gpu_count=torch.cuda.device_count(), torch=torch.__version__,
         torch_cuda=torch.version.cuda, vllm=vllm.__version__, python=platform.python_version(),
         template_example=prompts[0], stop_tokens=dict(zip(stop_strs, stop_ids)),
         tokenizer_eos={str(tok.eos_token): tok.eos_token_id},   # vLLM 在 stop_token_ids 之外还会在这个 eos 停
         all_stop_token_ids=sorted(getattr(sp, 'all_stop_token_ids', None) or []),
         sampling=dict(n=N, temperature=TEMPERATURE, top_p=TOP_P, top_k=-1, min_p=0.0, repetition_penalty=1.0,
-                      max_tokens=MAX_TOKENS, seed=SEED, generation_config='vllm（不读模型自带的）'),
+                      max_tokens=MAX_TOKENS, seed=args.seed, generation_config='vllm（不读模型自带的）'),
         max_model_len=4096, gpu_memory_utilization=args.gpu_mem,
         env={k: v for k, v in os.environ.items() if k.startswith('VLLM_')},
         n_prompts=len(prompts), n_responses=len(rows), total_gen_tokens=n_gen,
