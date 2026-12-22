@@ -1,6 +1,6 @@
 # Math data curation｜项目状态
 
-更新于 2026-12-22（12-21、12-22 的部分由 Claude Code 写；12-21 的工作区基线 `ff5e942`，12-22 的是 `10c4e26`）。以下路径相对仓库根目录。核对时的本地代码基线为 `180e24f9c3e119ae4a6541cfb9520911ab23de79`（12-19 已推送到 origin/main），切分脚本来自 `eeadf1d`，A+ 第 1 步报告及锁定清单来自 `f505fcb`。「当前问题与结论范围」到「验证范围与待办」描述该快照；12-20 的新决定和进展见「已定决定（12-20，用户确认）」和「12-20 进展」两节，12-21 的见「已定决定（12-21，用户确认）」和「12-21 进展」，12-22 的见决定 18 和「12-22 进展」。
+更新于 2026-12-22（12-21、12-22 的部分由 Claude Code 写；12-21 的工作区基线 `ff5e942`，12-22 的是 `10c4e26`）。以下路径相对仓库根目录。核对时的本地代码基线为 `180e24f9c3e119ae4a6541cfb9520911ab23de79`（12-19 已推送到 origin/main），切分脚本来自 `eeadf1d`，A+ 第 1 步报告及锁定清单来自 `f505fcb`。「当前问题与结论范围」到「验证范围与待办」描述该快照；12-20 的新决定和进展见「已定决定（12-20，用户确认）」和「12-20 进展」两节，12-21 的见「已定决定（12-21，用户确认）」和「12-21 进展」，12-22 的见决定 18、19 和「12-22 进展」。
 
 ## 当前问题与结论范围
 
@@ -55,6 +55,14 @@
     - 判定规则（跑之前定，跑完不改）。稳定（全部满足）：① loss、grad norm 没有 NaN / inf；② grad norm 最大值 ≤ 前 4 步中位数的 10 倍；③ 每步平均长度相对第 1 步的变化 ≤ 50%；④ 开发集可解析率（3 个种子合起来 960 个回答）比初始掉不到 5 个点；⑤ 开发集截断率比初始高不到 5 个点。开发集涨：配对差的均值 > 2 × 聚类标准误（40 个题组）。训练题涨：配对差的均值 > 2 × 标准误（128 道）。结果对应的下一步（用户定）：稳定、开发集涨 → 可以按这个配置推进 U、V；稳定、训练题涨、开发集不涨 → 查泛化和重复训练的影响；稳定、两边都不涨 → 转向按通过率分层，提高训练信号密度；不稳定 → 停，查奖励和长度的关系；其他组合 → 如实报告。汇报里只写对应的那一行，Claude Code 不自己往下做。
     - 运行方式：实例上一个 nohup 总脚本 `scripts/aplus/remote/run_diag96.sh`（初始评测 → 训练 96 步 → 第 96 步评测 → 删第 96 步权重 → DONE），开头起 3.5 小时看门狗关机；GPU 墙钟超过 2.5 小时停训练、日志留着；DONE 后最多等 30 分钟 Mac 写 PULLED，然后关机。证据拷回 `data/aplus/step3_evidence/diag96/`（不提交）。实现时的细口径（可解析、截断、有 error 的题不进配对、标准误的算法、没跑满时落哪一行）写在 diag96_report.py 文件开头「实现时的口径」一段，由 Claude Code 在开跑前定。
 
+## 已定决定（12-22，用户确认）
+
+19. verifier 7b 新规则（用户 12-22 约 17:28 定，替换决定 11 里 7b 的部分；7a 不变）。原因：原来的词表不含拒答词，553778 的「Cannot be determined … It would be 50 ps only if …」去掉英文后只剩 50，判对。只看回答的最后一个 boxed，标准答案那边不变。
+    - (a) 限定词看位置：原来的 13 个词加 approx / approx.，后面紧跟着数才算 hedged。中间可以隔空白、间距命令、花括号、`\text{`、货币符号、左括号、负号；数包括数字、小数点开头、`\frac`、`\dfrac`、`\sqrt`。后面不是数的，按规则 ① 当说明文字去掉。
+    - (b) 拒答词和条件词出现就算 hedged，不看位置：cannot、can't、can not、not (be / uniquely / enough) determined / unique / possible / information、undetermined、indeterminate、no (unique / real / valid) solution(s) / answer、no such、insufficient、impossible、does not exist、only if、unless。不分大小写，写在 `\text{}` 里的也算。单独的 if 不算（用户没定这个词）。
+    - 分数和用法不变：hedged 在训练、评测里记 0，审查口径看 side_match。用例 T20、T21 的预期改成 0 hedged，其余 87 条不动，新加 V01–V13。已知代价：限定词写在数后面的接不住（`15 \text{ at most}` 判对）。
+    - 96 步诊断试跑预注册的判定仍以旧 verifier `592ffbd2…` 为准，不改。
+
 ## 证据与版本
 
 | 证据 | 位置 | 可核实内容 |
@@ -66,7 +74,8 @@
 | `results/aplus/step2_report.md` | Git | 第 2 步：verifier 规则和用例、60 道审查试跑、两个起点模型预采样、GPU 和费用估算 |
 | `results/aplus/step2_addendum.md` | Git | 四舍五入的标准答案造成的漏判、Base 答完续写新题的诊断 |
 | `results/aplus/step3_pilot_report.md` | Git（12-21 提交，12-22 已推送到 origin/main，`10c4e26` 为止） | 第 3 步前半：verifier 严格口径和重判（含 7a、7b 补丁后的重判）、GRPO 试跑的配置清单、每步指标、验收 a–d、error 路径测试、外推 |
-| `scripts/aplus/verifier.py` 严格口径（补 7a、7b） | Git（12-21 提交，12-22 已推送到 origin/main，`10c4e26` 为止） | sha256 `592ffbd2eae0872750acbdba13db93b23f0a635a43e9bbba2e779bf607f0c107`；tests/test_verifier.py 89 条一致。严格口径第一版 `7732d0b4…` 没进 Git（pilot_run1 用的是它），备份在 `data/aplus/step3_evidence/verifier_strict_v1.py`（仅本地） |
+| `scripts/aplus/verifier.py` 当前版（7b 新规则，决定 19） | Git（12-22 本地提交 `72916bb`，未推送） | sha256 `3b5c5c49e5fe8004c8df354d2960728aa48b24656eb5e218624b60d281881c23`；tests/test_verifier.py 102 条一致，日志在 `data/aplus/step3_evidence/test_verifier_7b.log`（本地） |
+| `scripts/aplus/verifier.py` 上一版（严格口径，补 7a、7b；学习率试跑和 96 步诊断试跑用的） | Git（`3c60d9d`，已推送；12-22 起被上一行替换），本地备份 `data/aplus/step3_evidence/verifier_strict_v2.py` | sha256 `592ffbd2eae0872750acbdba13db93b23f0a635a43e9bbba2e779bf607f0c107`；tests/test_verifier.py 89 条一致。严格口径第一版 `7732d0b4…` 没进 Git（pilot_run1 用的是它），备份在 `data/aplus/step3_evidence/verifier_strict_v1.py`（仅本地） |
 | `data/aplus/alt_answers_v1.csv`、`data/aplus/pilot_128.csv`、`data/aplus/pilot_128_manifest.json` | Git（`git add -f`，12-21 提交，12-22 已推送） | 可接受答案表（verifier 会读；两行确认人为空、不生效）、试跑题单及其 sha256 |
 | `data/aplus/step3_evidence/` | 仅本地，未纳入 Git | 重判逐条变化（两版）、测试日志（两版）、试跑记录（completions、timing、trainer_log、run_meta、weight_diff）、error 路径测试记录 |
 | `scripts/aplus/lrpilot_report.py`、`scripts/aplus/incomplete_screen.py`，以及 step3_pilot_report.md 第六、七部分 | Git（12-22 提交并推送，`10c4e26`） | 学习率试跑汇总、「答案不完整」初筛 |
@@ -74,6 +83,9 @@
 | `data/aplus/diag96_train128.csv`、`data/aplus/diag96_train128_manifest.json` | 仅本地，未纳入 Git | 96 步诊断试跑的训练题评测题单（128 道，sha256 `59ff419f…`） |
 | `results/aplus/step3_pilot_report.md` 第八部分、`scripts/aplus/diag96_report.py` 的一处措辞修改 | Git（12-22 本地提交，未推送） | 96 步诊断试跑：设置、启动核对（含常数学习率的证据）、每步日志、开发集和训练题结果、按题配对、按规则判定、用时和费用、局限 |
 | `data/aplus/step3_evidence/diag96/`、`data/aplus/step3_evidence/diag96_smoke/` | 仅本地，未纳入 Git | 96 步诊断试跑的日志、每步记录、6 次评测的全部回答、权重删除记录、拷回包的 sha256（`PULL_SHA256.txt`），以及开跑前的冒烟测试记录；不含权重 |
+| `results/aplus/step3_pilot_report.md` 第九部分、`scripts/aplus/regrade_7b.py`、`scripts/aplus/diag96_passes.py` | Git（12-22 本地提交，未推送） | 7b 新规则的重判（每批变了几条、分数变了的逐条、标准答案里新词的个数）；96 步训练回答的只读复算（探索性，事后加的） |
+| `data/aplus/step3_evidence/regrade_7b/`、`data/aplus/step3_evidence/diag96/diag96_passes.csv` | 仅本地，未纳入 Git | 重判的逐条判定（36,660 条）、判定变了和分数变了的明细；1,024 道训练题每遍答对几次、截断几次 |
+| `data/aplus/step3_evidence/newinst_check/` | 仅本地，未纳入 Git | 新实例一致性核对：训练 1 步、初始模型评测两次（种子 20261220）的全部回答和日志，以及 GPU、驱动版本 |
 | `results/aplus/incomplete_sample30_review.csv` | 本地，未提交（用户还没填） | 「答案不完整」初筛的 30 道抽样核对表 |
 | `data/aplus/lrpilot_1024.csv`、`data/aplus/dev_eval_80.csv`、`data/aplus/lrpilot_manifest.json` | 仅本地，未纳入 Git | 学习率试跑的训练题单（sha256 `3116cff8…`）和开发集评测题单（sha256 `50bdf39a…`，由锁定的 dev_pairs_v1 拼出题面，清单本身没改） |
 | `data/aplus/split_check_v12_run.log` | 仅本地，未纳入 Git | v1.2 正式切分的运行日志 |
@@ -124,6 +136,9 @@
 - 12-21 剩下的文件（lrpilot_report.py、incomplete_screen.py、step3_pilot_report.md 第六、七部分、本文件）已提交 `10c4e26`，连同之前 4 个提交推送到 origin/main（`ff5e942..10c4e26`）；推送前扫描了本地路径、key、IP、ssh、邮箱，0 处。`results/aplus/incomplete_sample30_review.csv` 没提交。
 - 96 步诊断试跑（决定 18）：代码已实现，开跑前本地提交 `15ee299`（预注册，没推送）。`diag96_report.py` 先在临时目录用学习率试跑的真实记录拼的假数据（训练日志重复 3 遍、训练题答案随机）试过一遍，只验证代码能走通。实例上另建仓库镜像 `step3/repo3`（11 个文件和本地 sha256 逐个一致）。冒烟测试已运行（00:12–00:17，记录在 `data/aplus/step3_evidence/diag96_smoke/`，不进证据）：A 常数学习率 1 步，调度核对通过、日志学习率 1e-6，第 1 步 loss、grad norm 和学习率试跑第 1 步一致；B 反例（linear 调度 + `--require_const_lr`）在第 0 步就被停；C 评测带训练题单，开发集种子 20261220 答对 180 / 320。
 - 96 步诊断试跑已运行（`scripts/aplus/remote/run_diag96.sh`，12-22 00:17:35 开始、01:16:09 写 DONE，各段 GPU 墙钟相加 3,513 秒 ≈ 0.98 小时，按 5.59 元 / 小时约 5.45 元；冒烟测试另约 4 分钟）。训练跑满 96 步、没有 NaN，调度器逐步算的 96 个学习率和日志里每步的学习率都是 1e-6；6 次评测全部完成，之后第 96 步权重（6,893,772,410 字节）删掉，删前核了路径和大小。Mac 01:16:54 拷回证据（包 sha256 `5437e3c2…`，`data/aplus/step3_evidence/diag96/`，不提交），01:16:55 写 PULLED，01:17:55 起 ssh 连不上，确认实例已关机（看门狗没用上）。按事先定的规则落在 **「稳定，两边都不涨」**（下一步由用户定）：①–⑤ 全部满足（grad norm 最大是前 4 步中位数的 1.72 倍；平均长度相对第 1 步最大变 38.8%，在第 24 步；开发集可解析率 87.2% → 86.8%，截断率 11.9% → 12.3%，分母 960）；按题配对（12 次里答对几次，第 96 步 − 初始）开发集 −0.013 （聚类标准误 0.152，40 个题组），训练题 +0.078（标准误 0.102，128 道），都没超过 2 个标准误。初始模型种子 20261220 的开发集 320 个回答和学习率试跑逐字相同（180 / 320）。汇总脚本 `scripts/aplus/diag96_report.py`，数在 step3_pilot_report 第八部分；Claude Code 另写一段代码重算了配对均值、两种标准误、①–③，和报告一致——这是同一作者的第二遍，不算独立复算。没碰测试集。
-- 等用户定：① 96 步诊断试跑之后怎么走（按规则对应「转向按通过率分层，提高训练信号密度」，Claude Code 没往下做）；② 7b 词表要不要加 cannot、no solution、only if（T20、T21 现在期望判对），定了再改 verifier、重跑测试和重判；③ step2 审查表剩下 19 行人工看；④ `results/aplus/incomplete_sample30_review.csv` 30 道人工看；⑤ 本地提交 `15ee299` 和 12-22 收尾提交还没推送。
+- 换实例（12-22 下午，用户租的新实例）：仍是 A800 80GB PCIe，连接域名和旧实例相同；系统盘、数据盘都是旧实例的副本（`step3/` 停在 01:16，vLLM 编译缓存也在）。核对已运行（只读 + 不进正式证据的小跑，记录在 `data/aplus/step3_evidence/newinst_check/`，仅本地）：拷过来的两个证据包 sha256 和 Mac 记录一致；`step3/repo3` 11 个文件、模型 8 个文件的 sha256 和记录一致；py312、grpo312 的 pip freeze 和旧实例记下的清单完全相同；唯一不同是驱动 580.105.08（最高 CUDA 13.0），旧实例是 590.48.01（13.1）。小跑：训练 1 步（同冒烟测试 A）第 1 步 128 个回答和 diag96、冒烟 A 逐字相同，loss、奖励、长度、熵相同，grad norm 第 5 位有效数字起有差（旧实例两次之间也有）；初始模型评测（种子 20261220，同 diag96 eval_init_s20261220）跑了两次：开发集两次都和旧实例 320 / 320 逐字相同（180 / 320）；训练题第一次只有 195 / 512 逐字相同、答对 338（旧实例 346），第二次 512 / 512 逐字相同、答对 346。旧实例上同样设置跑过两次（冒烟 C、diag96），训练题 512 / 512 逐字相同。新实例第一次为什么不同没查出来：两次的日志、编译缓存加载、KV cache 容量（582,752 token，比旧实例少 16）都一样。结论范围：同样的设置在新实例上能复现旧实例的结果，但「每次运行逐字相同」在新实例上至少有一次不成立；只能当作「通常复现」，不能当作保证。旧实例已关机，没释放（用户决定）；新实例开着。
+- verifier 7b 新规则（决定 19）：代码已实现、测试已运行（102 条全部一致；原 89 条里只有 T20、T21 变）、重判已运行（`scripts/aplus/regrade_7b.py`，不调 API、不用 GPU、不重新采样，旧结果文件没动）。指令列的 7 批共 32,628 条回答：旧版重跑和当时记录全部一致；新版 status 变了 77 条、分数变了 7 条——审查试跑 1 条（553778，1 → 0），学习率试跑开发集 2 条、诊断试跑开发集 4 条（都是 606284、549271 里「至少一张是偶数」这种 at least 后面不是数的，0 → 1）；三批训练回答和预采样分数变了 0 条。诊断试跑开发集正确率 初始 545 → 547、第 96 步 544 → 546（分母 960），配对差仍是 −0.0125，训练题不变；预注册的判定不改。训练侧候选、开发、测试的标准答案里新加的词出现 0 次。
+- 96 步训练回答的只读复算（探索性，看过第八部分结果之后才加的，没有预注册，不改变判定）：已运行（`scripts/aplus/diag96_passes.py`）。三遍各把同样的 1,024 道过了一遍，每遍每道恰好一次；三遍平均奖励 0.6597 / 0.6672 / 0.6787，有对有错的题 230 / 231 / 214；同题配对（第 3 遍 − 第 1 遍，各 4 次）+0.0762 ± 0.0208 次，折合 +1.90 ± 0.52 个百分点（第 1 遍采样时权重也在变，不等于初始模型）。转移表、按来源、参数相对变化见 step3_pilot_report 第九部分。配对和转移表 Claude Code 另写一段代码重算过，一致；同一作者，不算独立复算。
+- 等用户定：① 96 步诊断试跑之后怎么走（按规则对应「转向按通过率分层，提高训练信号密度」，Claude Code 没往下做）；② step2 审查表剩下 19 行人工看；③ `results/aplus/incomplete_sample30_review.csv` 30 道人工看；④ `15ee299`、`09e4199` 和 12-22 晚的本地提交都没推送，等另一个 Claude 核过第八、九部分和本文件再推（用户 12-22 定）。
 
 后续更新请保留适用版本、决策依据和未覆盖范围。重新生成的输入需评估哪些验收失效。不要将计划、脚本存在或旧版本通过直接记作本次执行结果。

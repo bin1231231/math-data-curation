@@ -48,7 +48,8 @@ STRICT2_MD = Path('data/aplus/step3_sections/strict2.md')
 TEST_LOG2 = EV / 'test_verifier_strict2.log'
 ERR = EV / 'error_test1'
 OPTIONAL_MD = [Path('data/aplus/step3_sections/lrpilot.md'), Path('data/aplus/step3_sections/incomplete.md'),
-               Path('data/aplus/step3_sections/diag96.md')]
+               Path('data/aplus/step3_sections/diag96.md'), Path('data/aplus/step3_sections/regrade7b.md'),
+               Path('data/aplus/step3_sections/diag96_passes.md')]
 PRICE = 5.59                        # 元 / 小时（用户告知，step2_report 第四部分）
 EVAL_SETS = {'锁定题对（测试 200 对 + 开发 40 对，每对 2 道）': 480,
              '这 240 个题组的全部题（测试 1,863 + 开发 461）': 2324}   # docs/PROJECT_STATE.md 切分表
@@ -513,7 +514,8 @@ def main():
       '因文字片段被去掉只剩一个值、判对（这次数据里 B 没有前一种回答）；② 第二部分末尾 3 条带保留说法的回答（规则 ① 把文字一起去掉了）；'
       '③ 旧核对表掉出的 10 道里有 4 道仍有模型标了题目有问题，建议照样人工看。'
       '**12-21 晚：①、② 用户定了 7a、7b，已补进 verifier；③ 的最新清单见第二部分（补）末尾。** 7b 的词表不含 cannot、no solution、only if，'
-      '所以 ② 里 3 条只有 549663 因为「under the literal wording」里的 under 命中，553778 仍判对、554395 仍是 multi_value（见第二部分（补））。\n')
+      '所以 ② 里 3 条只有 549663 因为「under the literal wording」里的 under 命中，553778 仍判对、554395 仍是 multi_value（见第二部分（补））。'
+      '**12-22：用户改了 7b（加拒答词和条件词、限定词看位置），这 3 条现在都是 hedged，见第九部分。**\n')
     for p in OPTIONAL_MD:
         if p.exists():
             w(p.read_text(encoding='utf-8').rstrip() + '\n')

@@ -533,7 +533,7 @@ PROBLEM_STATUS: INSUFFICIENT_CONDITIONS
 2. 评测用时没实测，按预采样和试跑的生成速度推的。
 3. 正式 U、V 各用 1,024 道还是 256 道，由用户定。
 4. 默认学习率下 32 步能不能让 U、V 拉开差别（问题 3）。12-21 晚在开发集上做了学习率试跑，见下文学习率试跑一节（有的话）。
-5. 严格口径留给用户定的三处：① 不是单个字母的变量名 = 值（如 `AB = 5`）按字面规则判 multi_value，而 `\text{Area} = 759.36` 因文字片段被去掉只剩一个值、判对（这次数据里 B 没有前一种回答）；② 第二部分末尾 3 条带保留说法的回答（规则 ① 把文字一起去掉了）；③ 旧核对表掉出的 10 道里有 4 道仍有模型标了题目有问题，建议照样人工看。**12-21 晚：①、② 用户定了 7a、7b，已补进 verifier；③ 的最新清单见第二部分（补）末尾。** 7b 的词表不含 cannot、no solution、only if，所以 ② 里 3 条只有 549663 因为「under the literal wording」里的 under 命中，553778 仍判对、554395 仍是 multi_value（见第二部分（补））。
+5. 严格口径留给用户定的三处：① 不是单个字母的变量名 = 值（如 `AB = 5`）按字面规则判 multi_value，而 `\text{Area} = 759.36` 因文字片段被去掉只剩一个值、判对（这次数据里 B 没有前一种回答）；② 第二部分末尾 3 条带保留说法的回答（规则 ① 把文字一起去掉了）；③ 旧核对表掉出的 10 道里有 4 道仍有模型标了题目有问题，建议照样人工看。**12-21 晚：①、② 用户定了 7a、7b，已补进 verifier；③ 的最新清单见第二部分（补）末尾。** 7b 的词表不含 cannot、no solution、only if，所以 ② 里 3 条只有 549663 因为「under the literal wording」里的 under 命中，553778 仍判对、554395 仍是 multi_value（见第二部分（补））。**12-22：用户改了 7b（加拒答词和条件词、限定词看位置），这 3 条现在都是 hedged，见第九部分。**
 
 ## 六、学习率试跑（开发集；12-21 晚，用户定）
 
@@ -1017,6 +1017,171 @@ PROBLEM_STATUS: INSUFFICIENT_CONDITIONS
 - 96 步是唯一观察点，没有中间步的评测，看不出变化发生在哪一段。
 - verifier 还有 7b 的已知漏洞（boxed 里写「cannot be determined … only if …」仍可能判对），训练奖励和评测都用同一份，两个模型受同样影响。
 
+## 九、verifier 7b 新规则的重判，和 96 步训练回答的只读复算（12-22）
+
+### 9.1 7b 新规则重判
+
+规则见 `scripts/aplus/verifier.py` 文件开头 4c 和 docs/PROJECT_STATE.md 决定 19（用户 12-22 定）。脚本 `scripts/aplus/regrade_7b.py`（Claude Code 写），不调 API、不用 GPU、不重新采样。
+
+- 新版 verifier sha256 `3b5c5c49e5fe8004c8df354d2960728aa48b24656eb5e218624b60d281881c23`；旧版 `592ffbd2eae0872750acbdba13db93b23f0a635a43e9bbba2e779bf607f0c107`（本地备份 `data/aplus/step3_evidence/verifier_strict_v2.py`）。
+- 用例 `tests/test_verifier.py`：102 条全部一致。原来 89 条里只有 T20、T21 的预期改了（用户改规则），其余 87 条没动；新加 V01–V13。
+改了预期的 2 条和新加的 13 条：
+
+| 编号 | 类别 | 标准答案 | 回答 | finish_reason | 人工预期 | 实际结果 | 一致 | 谁定预期 |
+|---|---|---|---|---|---|---|---|---|
+| T20 | 7b approx.（12-22 用户改规则，原预期 1 correct） | `5` | `\boxed{\text{approx. } 5}` | stop | 0 hedged side_match=True | 0 hedged side_match=True 限定词 approx. | 是 | 用户 12-22 定 |
+| T21 | 7b only if（12-22 用户改规则，原预期 1 correct） | `7` | `\boxed{\text{It is }7\text{ mph only if equal times}}` | stop | 0 hedged side_match=True | 0 hedged side_match=True 限定词 only if | 是 | 用户 12-22 定 |
+| V01 | 7b 拒答词：pid 553778 原文 | `50` | `\boxed{\text{Cannot be determined uniquely as stated; requi…` | stop | 0 hedged side_match=True | 0 hedged side_match=True 限定词 cannot+only if | 是 | 用户 12-22 定 |
+| V02 | 7b 拒答词：pid 549663 原文 | `133` | `\boxed{\text{No solution under the literal wording; }133\te…` | stop | 0 hedged side_match=True | 0 hedged side_match=True 限定词 no solution | 是 | 用户 12-22 定 |
+| V03 | 7b 拒答词：pid 554395 原文 | `7` | `\boxed{\text{Running speed cannot be uniquely determined; e…` | stop | 0 hedged side_match=True | 0 hedged side_match=True 限定词 cannot+only if | 是 | 用户 12-22 定 |
+| V04 | 7b 拒答词：没有数 | `3` | `\boxed{\text{No solution exists under the given conditions}}` | stop | 0 hedged side_match=False | 0 hedged side_match=False 限定词 no solution | 是 | 用户 12-22 定 |
+| V05 | 7b 拒答词：no such | `5000` | `\boxed{\text{No such capacity exists}}` | stop | 0 hedged side_match=False | 0 hedged side_match=False 限定词 no such | 是 | 用户 12-22 定 |
+| V06 | 7b 拒答词 + 猜的值 | `5` | `\boxed{\text{The answer is not uniquely determined, but lik…` | stop | 0 hedged side_match=True | 0 hedged side_match=True 限定词 not uniquely determined | 是 | 用户 12-22 定 |
+| V07 | 7b 拒答词 + 猜的值 | `5` | `\boxed{\text{Insufficient information; }5\text{ is a guess}}` | stop | 0 hedged side_match=True | 0 hedged side_match=True 限定词 insufficient | 是 | 用户 12-22 定 |
+| V08 | 7b 限定词和数之间隔货币符号 | `5` | `\boxed{\text{about } \$5}` | stop | 0 hedged side_match=True | 0 hedged side_match=True 限定词 about | 是 | 用户 12-22 定 |
+| V09 | 7b 限定词后面是 \frac | `0.5` | `\boxed{\text{at least } \frac{1}{2}}` | stop | 0 hedged side_match=True | 0 hedged side_match=True 限定词 at least | 是 | 用户 12-22 定 |
+| V10 | 7b 反例：more than 后面不是数 | `12` | `\boxed{12 \text{ more than before}}` | stop | 1 correct | 1 correct | 是 | 用户 12-22 定 |
+| V11 | 7b 反例：under 后面不是数 | `20` | `\boxed{20 \text{ years under the plan}}` | stop | 1 correct | 1 correct | 是 | 用户 12-22 定 |
+| V12 | 7b 反例：over 后面不是数 | `5` | `\boxed{5 \text{ hours over the week}}` | stop | 1 correct | 1 correct | 是 | 用户 12-22 定 |
+| V13 | 7b 已知代价：限定词写在数后面 | `15` | `\boxed{15 \text{ at most}}` | stop | 1 correct | 1 correct | 是 | 用户 12-22 定 |
+
+- 每条回答用新旧两版各判一次，「变了」是新版和旧版重跑比；旧版重跑再和当时记录的判定比，两者都一致才能把变化归到规则上。
+
+| 批次 | 回答数 | status 变了 | 分数变了 | 旧版重跑和当时记录一致 |
+|---|---:|---:|---:|---|
+| 审查试跑 | 180 | 14 | 1 | 180 / 180 |
+| 预采样 | 1,600 | 0 | 0 | 1,600 / 1,600 |
+| 学习率试跑·训练 | 12,288 | 35 | 0 | 12,288 / 12,288 |
+| 学习率试跑·开发集 | 1,280 | 4 | 2 | 1,280 / 1,280 |
+| 诊断试跑·训练 | 12,288 | 19 | 0 | 12,288 / 12,288 |
+| 诊断试跑·开发集 | 1,920 | 5 | 4 | 1,920 / 1,920 |
+| 诊断试跑·训练题 | 3,072 | 0 | 0 | 3,072 / 3,072 |
+| **合计** | 32,628 | 77 | 7 | 32,628 / 32,628 |
+
+手上还有的其他回答（指令没列，一起判了）：
+
+| 批次 | 回答数 | status 变了 | 分数变了 | 旧版重跑和当时记录一致 |
+|---|---:|---:|---:|---|
+| 新实例核对 | 1,792 | 7 | 2 | 1,792 / 1,792 |
+| 冒烟测试 | 1,088 | 11 | 1 | 1,088 / 1,088 |
+| pilot_run1 | 1,024 | 0 | 0 | 1,024 / 1,024 |
+| error_test1 | 128 | 0 | 0 | 127 / 128 |
+
+verifier 判不出（error）：新版 0 条、旧版 0 条。只有 side_match 变、status 没变的：0 条。
+
+**分数变了的逐条（10 条）：**
+
+| 批次 | 文件 / 模型 | 步 | pid | 标准答案 | 最后一个 boxed | 旧 | 新 | 命中的词 |
+|---|---|---|---|---|---|---|---|---|
+| 审查试跑 | deepseek-flash |  | 553778 | `50` | `\text{Cannot be determined uniquely as stated; requires a dollar–rupee conversion. It would be }50\text{ ps only if “\$” was intended to mean rupees.}` | correct（1） | hedged（0），side_match True | cannot+only if |
+| 学习率试跑·开发集 | lrpilot/eval_init/completions.jsonl |  | 606284 | `8` | `\text{Draw 8 cards, at least one of which is even.}` | hedged（0），side_match True | correct（1） | — |
+| 学习率试跑·开发集 | lrpilot/eval_lr1e-6/completions.jsonl |  | 606284 | `8` | `\text{To ensure that the product is even, 8 cards must be drawn, and it is guaranteed that at least one of them is even.}` | hedged（0），side_match True | correct（1） | — |
+| 诊断试跑·开发集 | diag96/eval_init_s20261220/completions.jsonl |  | 606284 | `8` | `\text{Draw 8 cards, at least one of which is even.}` | hedged（0），side_match True | correct（1） | — |
+| 诊断试跑·开发集 | diag96/eval_init_s20261221/completions.jsonl |  | 549271 | `9` | `\text{The cards are drawn such that at least one even number is included among the 9 drawn.}` | hedged（0），side_match True | correct（1） | — |
+| 诊断试跑·开发集 | diag96/eval_96_s20261222/completions.jsonl |  | 606284 | `8` | `\text{Drawing 8 cards guarantees at least one even number, so the product is even.}` | hedged（0），side_match True | correct（1） | — |
+| 诊断试跑·开发集 | diag96/eval_96_s20261222/completions.jsonl |  | 549271 | `9` | `\text{We must draw 9 cards, and at least one of them is even to ensure that the product is even.}` | hedged（0），side_match True | correct（1） | — |
+| 其他·冒烟测试 | diag96_smoke/smoke96/C/completions.jsonl |  | 606284 | `8` | `\text{Draw 8 cards, at least one of which is even.}` | hedged（0），side_match True | correct（1） | — |
+| 其他·新实例核对 | newinst_check/newinst_check/E/completions.jsonl |  | 606284 | `8` | `\text{Draw 8 cards, at least one of which is even.}` | hedged（0），side_match True | correct（1） | — |
+| 其他·新实例核对 | newinst_check/newinst_check/E2/completions.jsonl |  | 606284 | `8` | `\text{Draw 8 cards, at least one of which is even.}` | hedged（0），side_match True | correct（1） | — |
+
+status 变了、分数没变的（85 条，分数都是 0），按「旧 → 新」数：hedged → multi_value：1 条；hedged → wrong：1 条；multi_value → hedged：2 条；unparsable → hedged：1 条；wrong → hedged：80 条。逐条在 `data/aplus/step3_evidence/regrade_7b/status_changes.csv`（本地）。
+
+**诊断试跑和学习率试跑评测的正确率，旧版 → 新版：**
+
+| 评测 | 模型 | 旧 verifier | 新 verifier |
+|---|---|---|---|
+| 诊断试跑·开发集 | 初始模型 | 545 / 960 = 56.8% | 547 / 960 = 57.0% |
+| 诊断试跑·开发集 | 第 96 步 | 544 / 960 = 56.7% | 546 / 960 = 56.9% |
+| 诊断试跑·训练题 | 初始模型 | 1024 / 1536 = 66.7% | 1024 / 1536 = 66.7% |
+| 诊断试跑·训练题 | 第 96 步 | 1034 / 1536 = 67.3% | 1034 / 1536 = 67.3% |
+| 学习率试跑·开发集 | 初始模型 | 180 / 320 = 56.2% | 181 / 320 = 56.6% |
+| 学习率试跑·开发集 | 1e-6 | 174 / 320 = 54.4% | 175 / 320 = 54.7% |
+| 学习率试跑·开发集 | 3e-6 | 181 / 320 = 56.6% | 181 / 320 = 56.6% |
+| 学习率试跑·开发集 | 1e-5 | 155 / 320 = 48.4% | 155 / 320 = 48.4% |
+
+诊断试跑开发集按题配对（第 96 步 − 初始，次 / 12）和可解析率（初始 → 第 96 步）：旧版 配对差 -0.0125（聚类标准误 0.152），可解析率 87.2% → 86.8%；新版 配对差 -0.0125（聚类标准误 0.152），可解析率 87.4% → 87.0%。
+
+预注册的判定（第八部分）仍以旧 verifier `592ffbd2…` 为准，不改。
+
+- 起点模型 B 的预采样：可解析率（correct + wrong）743 / 800 = 92.9% → 743 / 800 = 92.9%；有对有错的题 55 / 200 = 27.5% → 55 / 200 = 27.5%。
+- 审查试跑和标准答案的一致数（审查口径，分母 60）：hy4 45 → 45；kimi-k3.1-pro 48 → 48；deepseek-flash 46 → 46。
+
+**标准答案里新加的词出现几次**（approx / approx. 不看位置，加上全部拒答词、条件词；只数个数）：
+
+| 范围 | 标准答案数 | 命中 |
+|---|---:|---:|
+| 训练侧候选（合格题对里出现过的题） | 24,792 | 0 |
+| 开发题组（合格题对里出现过的题） | 171 | 0 |
+| 测试题组（合格题对里出现过的题） | 808 | 0 |
+| 开发锁定清单（40 对，两边都算） | 80 | 0 |
+| 测试锁定清单（200 对，两边都算） | 400 | 0 |
+
+规则没覆盖的写法：限定词后面是 `\tfrac` 或 `\cfrac`（用户列的是 `\frac`、`\dfrac`、`\sqrt`，照字面实现），这 36,660 条回答的最后一个 boxed 里出现 0 次。
+
+### 9.2 96 步训练回答的只读复算（探索性，事后加的）
+
+**这一节是看过第八部分的结果之后才加的探索性分析，没有预注册，不改变第八部分的判定。** 脚本 `scripts/aplus/diag96_passes.py`（Claude Code 写），只读训练时存下的 12,288 个回答；分数是当时的训练奖励（verifier `592ffbd2…`），新 verifier 在这一批上分数变了 0 条，两版结果相同。
+
+**1. 三遍是不是同一批题：** 是。第 1–32、33–64、65–96 步各把 `lrpilot_1024.csv` 的 1,024 道过了一遍，每遍每道恰好一次（4 个回答在同一步）。
+
+**2. 按遍：**
+
+| 遍（步） | 平均奖励 | 全对（4 / 4） | 全错（0 / 4） | 有对有错 | 截断率 | 平均长度 | 生成 token |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 第 1 遍（1–32） | 0.6597 | 553（54.0%） | 241（23.5%） | 230（22.5%） | 7.0% | 674.6 | 2,763,134 |
+| 第 2 遍（33–64） | 0.6672 | 566（55.3%） | 227（22.2%） | 231（22.6%） | 7.0% | 683.2 | 2,798,531 |
+| 第 3 遍（65–96） | 0.6787 | 583（56.9%） | 227（22.2%） | 214（20.9%） | 7.2% | 686.0 | 2,809,953 |
+| 合计 | 0.6685 | | | | 7.1% | 681.3 | 8,371,618 |
+
+分母：平均奖励、截断率、平均长度是每遍 4,096 个回答；全对、全错、有对有错是每遍 1,024 道题。截断记 0 分，所以全错里含截断。
+
+**3. 同一道题配对（第 3 遍答对次数 − 第 1 遍答对次数，各 4 次）：**
+
+| 题数 | 差的均值（次 / 4） | 标准误（按 1,024 道） | 折合百分点（± 标准误） | 变好 / 变差 / 不变 |
+|---:|---:|---:|---:|---|
+| 1,024 | +0.0762 | 0.0208 | +1.90 ± 0.52 | 148 / 97 / 779 |
+
+第 1 遍采样时权重也在变（第 1 步是初始权重，第 32 步已经更新了 31 次），所以第 1 遍不等于初始模型，这个差也不是「训练后 − 训练前」。第八部分的训练题评测（128 道、每题 12 次、初始权重和第 96 步权重直接比）才是训练前后的对比。
+
+**4. 转移表：第 1 遍答对几次的题，后面两遍还有没有对有错（用来定预采样 4 次够不够、怎么分层）：**
+
+| 第 1 遍答对 | 题数 | 第 2 遍有对有错 | 第 3 遍有对有错 | 第 2、3 遍至少一遍有对有错 | 第 3 遍全错 / 全对 |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 241 | 36（14.9%） | 35（14.5%） | 52（21.6%） | 205 / 1 |
+| 1 | 67 | 49（73.1%） | 49（73.1%） | 56（83.6%） | 18 / 0 |
+| 2 | 66 | 45（68.2%） | 42（63.6%） | 55（83.3%） | 4 / 20 |
+| 3 | 97 | 48（49.5%） | 43（44.3%） | 63（64.9%） | 0 / 54 |
+| 4 | 553 | 53（9.6%） | 45（8.1%） | 79（14.3%） | 0 / 508 |
+| 1–3 小计 | 230 | 142（61.7%） | 134（58.3%） | 174（75.7%） | 22 / 74 |
+| 合计 | 1,024 | 231（22.6%） | 214（20.9%） | 305（29.8%） | 227 / 583 |
+
+括号里的占比以这一行的题数为分母。三遍的权重不同，所以这张表里混着「4 次采样的随机性」和「权重变化」，分不开。
+
+**5. 按来源：**
+
+| 来源 | 题数 | 12 次全对 | 12 次全错 | 12 次里有对有错 | 单遍 4 次：全对 / 全错 / 有对有错（三遍合计，分母 = 题数 × 3） | 截断率（分母 = 题数 × 12） |
+|---|---:|---:|---:|---:|---|---|
+| orca_math | 530 | 292（55.1%） | 46（8.7%） | 192（36.2%） | 65.6% / 11.2% / 23.2% | 39 / 6,360 = 0.6% |
+| synthetic_math | 441 | 173（39.2%） | 125（28.3%） | 143（32.4%） | 46.9% / 33.2% / 19.9% | 701 / 5,292 = 13.2% |
+| olympiads | 35 | 1（2.9%） | 15（42.9%） | 19（54.3%） | 5.7% / 62.9% / 31.4% | 117 / 420 = 27.9% |
+| cn_k12 | 14 | 8（57.1%） | 0（0.0%） | 6（42.9%） | 76.2% / 2.4% / 21.4% | 3 / 168 = 1.8% |
+| amc_aime | 2 | 0（0.0%） | 1（50.0%） | 1（50.0%） | 0.0% / 83.3% / 16.7% | 0 / 24 = 0.0% |
+| aops_forum | 2 | 0（0.0%） | 2（100.0%） | 0（0.0%） | 0.0% / 100.0% / 0.0% | 9 / 24 = 37.5% |
+| 合计 | 1,024 | 474（46.3%） | 189（18.5%） | 361（35.3%） | 55.4% / 22.6% / 22.0% | 869 / 12,288 = 7.1% |
+
+题数很少的来源占比不稳：cn_k12（14 道）、amc_aime（2 道）、aops_forum（2 道）。
+
+**6. 参数相对变化（最终权重 − 初始权重）：**
+
+| 训练 | 步数 | 学习率调度 | 学习率累加（逐步相加） | 第 0 层 q_proj | 第 14 层 down_proj | 第 27 层 o_proj | 全部参数差的范数 |
+|---|---:|---|---:|---:|---:|---:|---:|
+| 诊断试跑 1e-6 | 96 | constant | 9.60e-05 | 2.65e-04 | 3.09e-04 | 2.86e-04 | 0.3725 |
+| 学习率试跑 1e-6 | 32 | linear | 1.65e-05 | 1.19e-04 | 1.31e-04 | 1.23e-04 | 0.1587 |
+| 学习率试跑 3e-6 | 32 | linear | 4.95e-05 | 3.65e-04 | 3.98e-04 | 3.62e-04 | 0.4799 |
+| 学习率试跑 1e-5 | 32 | linear | 1.65e-04 | 1.19e-03 | 1.31e-03 | 1.22e-03 | 1.5856 |
+
+三层的数是「差的范数 / 初始范数」；全部参数只存了差的范数，没存初始范数，所以没有整体的相对值。学习率试跑用的是默认 linear 调度（逐步降到 0），诊断试跑是常数，所以同样 1e-6 的两次，每步的平均学习率也不同。
+
 ## 输入文件 sha256
 
 - `data/aplus/step3_evidence/pilot_run1/completions.jsonl` `59c82afe0ae6b58c75f67b9949ea511345ed5957bd4698e6957f60fa55d88a87`
@@ -1040,4 +1205,6 @@ PROBLEM_STATUS: INSUFFICIENT_CONDITIONS
 - `data/aplus/step3_sections/lrpilot.md` `00a55cce77be2a0c845ab7254cc1c37c4464e276a77cd8395b30be2f4c460dd8`
 - `data/aplus/step3_sections/incomplete.md` `45cb4950f4884a57f7b95c63a8a1111bc3f93de7417abc19e6d08891903d3679`
 - `data/aplus/step3_sections/diag96.md` `28b4a25957e123decaacbb6ee9c21ea33f4db61c4e569097154d4bd212948797`
+- `data/aplus/step3_sections/regrade7b.md` `c252c9b1e3aa9072a417af3f71f58a7fd4b8ac4c0b3af0a18a9acea9ead1ed9d`
+- `data/aplus/step3_sections/diag96_passes.md` `8ffff95a1a73300dab8251cad1b6b7d0f75b2badad15dbeffa6b4e91087cc7bf`
 - 运行时的输入（实例上核过）：`data/aplus/pilot_128.csv` `d6c032924c96983e…`；`scripts/aplus/verifier.py` `7732d0b469cac372…`；`data/aplus/alt_answers_v1.csv` `1c7e12210822e709…`；`data/aplus/presample_200.csv` `14655daf1b1e7a92…`；`data/aplus/presample/presample_B.meta.json` `c39557d87d9e976b…`
