@@ -1,7 +1,9 @@
 """
 A+ 答案判定（verifier）。训练奖励、答案审查、评测共用这一份。
 12-20 由 Claude Code 写（第 2 步，提交 ef26e99）；12-21 由 Claude Code 改成严格口径（用户 12-21 定），同日按用户定的
-7a（变量名 = 值）、7b（限定词 → hedged）再补两处（严格口径第一版 sha256 7732d0b4…，GRPO 试跑 pilot_run1 用的是第一版）。
+7a（变量名 = 值）、7b（限定词 → hedged）再补两处（严格口径第一版 sha256 7732d0b4…，GRPO 试跑 pilot_run1 用的是第一版）；
+12-22 由 Claude Code 按用户当天定的规则改 7b（限定词看位置、加拒答词和条件词，PROJECT_STATE 决定 19）。改之前的第二版 sha256
+592ffbd2…（提交 3c60d9d 到 09e4199），学习率试跑和 96 步诊断试跑的训练奖励、评测用的都是第二版。
 按 docs/PROJECT_STATE.md 决定 7，5 段小逻辑都由 Claude Code 写，用户读规则和用例表过讲懂关，不独立重写；
 会进报告的数用交叉核对（verifier 判定、强模型、用户人工核对）。
 
@@ -16,12 +18,18 @@ A+ 答案判定（verifier）。训练奖励、答案审查、评测共用这一
       内容是 percent / % 的换成 \\%；\\mathrm{e} 这类单个字母保留。片段里有数字的，拆掉外壳、去掉其中的英文单词。
       再去掉货币符号（Rs.、₹、€、£、¥、USD、INR）、单独的句点、千分位（1,000、1{,}000、1\\,000 只认三位一组）。
       清理后什么都不剩时，退回 a 的结果。
-   c. 12-21 补（7b，用户定）：改变数值含义的限定词不在规则 ① 里去掉。最后一个 boxed（clean() 之后）里有
-      approximately、about、around、nearly、roughly、almost、at least、at most、more than、less than、over、under、
-      up to（不分大小写，写在 \\text{} 里的也算；前面紧挨反斜杠或字母的不算，所以 \\over、\\underline 不算）→
-      score 0，status = hedged；另记 side_match：把这些词去掉后按 5 拆值，有没有一个值和标准答案相等（标准答案是多个值时
-      整段比）。训练奖励、评测记 0；答案审查和 multi_value 一样看 side_match（audit_agree()）。
-      只看回答这一边：训练侧、开发、测试的标准答案里这些词出现 0 次（12-21 查过）。
+   c. 7b（用户 12-21 定，12-22 改）：最后一个 boxed 里有下面两类词之一 → score 0，status = hedged。不分大小写，写在 \\text{} 里的
+      也算；前面紧挨反斜杠或字母的不算（\\over、\\underline、overall 不算）。在旧清理 clean() 之前找，免得「5 only if …」先被削成 5。
+      (a) 限定词，后面紧跟着数才算：approximately、approx、approx.、about、around、nearly、roughly、almost、at least、at most、
+          more than、less than、over、under、up to。中间可以隔空白、间距命令、花括号、\\text{（\\mathrm{ 等同类命令一样）、货币符号、
+          左括号（含 \\left）、负号；数指数字、小数点开头、\\frac、\\dfrac、\\sqrt。后面不是数的，按规则 ① 当说明文字去掉。
+      (b) 拒答词和条件词，出现就算，不看位置：cannot、can't、can not、not (be / uniquely / enough) determined / unique /
+          possible / information、undetermined、indeterminate、no (unique / real / valid) solution(s) / answer、no such、
+          insufficient、impossible、does not exist、only if、unless。括号里的词可以没有，也可以连着出现（not be uniquely
+          determined）。单独的 if 不算（用户没定这个词）。
+      另记 side_match：把命中的词去掉后按 5 拆值，有没有一个值和标准答案相等（标准答案是多个值时整段比）。训练奖励、评测记 0；
+      答案审查和 multi_value 一样看 side_match（audit_agree()）。只看回答这一边，标准答案不查这些词。
+      已知代价：限定词写在数后面的接不住（15 \\text{ at most} 判对）；词表以外的拒答说法（如 not enough data）也接不住。
 5. 拆值（规则 ②，12-21 加）：清理后的串在最外层按 =、\\approx、≈、\\sim、~、逗号、分号、\\quad、\\Rightarrow、
    or / and 切开；最外层前面有空白的括号也算一个单独的值（5.4 (5 h 24 min)）；两个数字之间只有空白时算两个值
    （5 34）；整段是 (3, 4)、[1, 2)、\\{1, 2\\} 这类容器时按元素算。
@@ -54,7 +62,7 @@ grade() 返回 dict：
   multi_reason 只有 multi_value 才有：切开的依据（= / ≈ / ~ / , / ; / paren / juxtapose / container / text_sep（文字片段里的
                or、and、逗号、括号）/ ⇒ / quad）
   note         percent_by_value / percent_fallback / alt_answer / single_letter_var / named_var / conflict_check_error / ''
-  hedge        只有 hedged 才有：命中的限定词（小写，多个用 + 连）
+  hedge        只有 hedged 才有：命中的限定词、拒答词、条件词（小写，按出现顺序，多个用 + 连）
   error        出错原因（只有 error 才有）
 「可解析」：旧口径 status ∈ {correct, wrong}；multi_value、hedged 算不算由使用方写明（报告里两种都给）。
 
@@ -99,10 +107,23 @@ SEP_CHARS = {'=': '=', ',': ',', ';': ';', '~': '~', '≈': '≈', '≃': '≈',
 SPACE_CMDS = {',', ';', ':', '!', ' '}
 JUX_RE = re.compile(r'(?<=\d)(?:\s|\\[,;:! ])+(?=-?\d)')
 SINGLE_VAR_RE = re.compile(r'[A-Za-z]')
-# 7b：改变数值含义的限定词（词之间可以是空白、~、\ 或 \,）
+# 7b（12-22 版）：(a) 限定词，后面紧跟着数才算；(b) 拒答词、条件词，出现就算。词之间可以是空白、~、\ 或 \, 这类间距
 _GAP = r'(?:\s|~|\\[ ,;:])+'
-HEDGE_RE = re.compile(r'(?<![\\A-Za-z])(approximately|about|around|nearly|roughly|almost|at' + _GAP + r'least|at' + _GAP +
-                      r'most|more' + _GAP + r'than|less' + _GAP + r'than|over|under|up' + _GAP + r'to)(?![A-Za-z])', re.I)
+
+
+def _phrases(text):
+    """'at least|up to' → 词之间的空格换成 _GAP 的正则"""
+    return text.replace(' ', _GAP)
+
+
+_NUM_NEXT = (r'(?=(?:\s|~|\\[ ,;:!]|\\q?quad(?![A-Za-z])|[{}(\[]|\\(?:text|textrm|textbf|textit|textsf|mbox|mathrm)(?=\s*\{)'
+             r'|\\left(?![A-Za-z])|[₹€£¥]|\\(?:euro|pounds|yen)(?![A-Za-z])|(?:Rs|INR|USD)\.?(?![A-Za-z])|[-−])*'
+             r'(?:\d|\.\d|\\d?frac(?![A-Za-z])|\\sqrt(?![A-Za-z])))')
+_LIMIT = _phrases(r'approximately|approx\.?|about|around|nearly|roughly|almost|at least|at most|more than|less than|over|under|up to')
+_REFUSE = _phrases(r"cannot|can['’]t|can not|not (?:(?:be|uniquely|enough) )*(?:determined|unique|possible|information)|undetermined"
+                   r'|indeterminate|no (?:(?:unique|real|valid) )*(?:solutions?|answer)|no such|insufficient|impossible'
+                   r'|does not exist|only if|unless')
+HEDGE_RE = re.compile(r'(?<![\\A-Za-z])((?:' + _LIMIT + r')(?![A-Za-z])' + _NUM_NEXT + r'|(?:' + _REFUSE + r')(?![A-Za-z]))', re.I)
 # 7a：名字里不能出现的命令（运算符、根号、分数、常数）
 NAME_BAD_CMDS = {'frac', 'dfrac', 'tfrac', 'cfrac', 'sqrt', 'times', 'div', 'cdot', 'pm', 'mp', 'ast', 'sum', 'prod',
                  'int', 'over', 'circ', 'pi', 'infty', 'approx', 'sim', 'neq', 'le', 'ge', 'leq', 'geq', 'lt', 'gt'}
@@ -450,9 +471,10 @@ def _judge(gold, pred, alts):
     标准答案解析不出抛 Unparsable('gold')，超时和其他报错原样抛"""
     g0, p0 = clean(gold), clean(pred)
     gv, _, _ = _values(normalize(g0) or g0)
-    hw = [re.sub(r'(?:\s|~|\\[ ,;:])+', ' ', m.group(1)).lower() for m in HEDGE_RE.finditer(p0)]
-    if hw:                                                  # 7b：限定词 → hedged，0 分，另记 side_match
-        t = HEDGE_RE.sub(' ', p0)
+    raw = pred.replace('\\$', '').replace('$', '')          # 7b 在 clean() 之前找词，只先去掉美元符号
+    hw = [re.sub(_GAP, ' ', m.group(1)).lower() for m in HEDGE_RE.finditer(raw)]
+    if hw:                                                  # 7b：限定词、拒答词、条件词 → hedged，0 分，另记 side_match
+        t = clean(HEDGE_RE.sub(' ', raw))
         if len(gv) != 1:                                    # 标准答案是多个值（或空）：去掉限定词后整段比
             try:
                 side, _ = same(g0, t)

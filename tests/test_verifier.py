@@ -4,7 +4,9 @@ scripts/aplus/verifier.py 的边界用例（Claude Code 写，12-20；12-21 加�
 x = 20、货币文字的正例和防误放、元组照旧）；其余是 Claude Code 拟的，待用户过目。
 原有 40 条（01–38、E1、E2）的预期 12-21 没改。12-21 晚补 7a（变量名 = 值）、7b（限定词 → hedged）的用例 T01–T21：
 用户在 7a、7b 里举的例子（AB = 5、x_1 = 3、\angle ABC = 30^\circ、2x = 10、x + y = 5，和 13 个限定词）标「用户 12-21 定」，
-其余是 Claude Code 拟的边界（词表没覆盖的 approx.、only if 也列在这里，按字面规则判，待用户过目）。
+其余是 Claude Code 拟的边界。
+12-22 用户改 7b（限定词看位置、加拒答词和条件词，PROJECT_STATE 决定 19）：T20、T21 的预期从「1 correct」改成「0 hedged」，其余 87 条
+预期没动；新加 V01–V13，规则和预期都由用户 12-22 给，V01–V03 是第 2 步审查里 deepseek-flash 那 3 条回答的 boxed 原文。
 
 用法（仓库根目录）：
   python tests/test_verifier.py            打印对照表（markdown），有任何一条不一致退出码 1
@@ -20,6 +22,7 @@ from verifier import grade, grade_many            # noqa: E402
 
 U = '用户 12-20 定'
 U2 = '用户 12-21 定'
+U3 = '用户 12-22 定'
 C = 'Claude 拟'
 # (编号, 类别, 标准答案, 回答, finish_reason, 预期 score, 预期 status, 预期 conflict, 谁定)；status / conflict 为 None 表示不检查
 CASES = [
@@ -114,8 +117,25 @@ STRICT = [
     ('T17', '7b 限定词 + 两个值（先判 hedged）', '57963.90', r'\$57{,}963.90\text{, approximately }\$58{,}000', 0, 'hedged', True, C),
     ('T18', '7b 反例：\\over 是分数命令，不是限定词', '0.5', r'{1 \over 2}', 1, 'correct', None, C),
     ('T19', '7b 反例：overall 不是 over', '5', r'5 \text{ hours overall}', 1, 'correct', None, C),
-    ('T20', '7b 词表没覆盖：approx.（按规则 ① 去掉）', '5', r'\text{approx. } 5', 1, 'correct', None, C),
-    ('T21', '7b 词表没覆盖：only if（按规则 ① 去掉）', '7', r'\text{It is }7\text{ mph only if equal times}', 1, 'correct', None, C),
+    ('T20', '7b approx.（12-22 用户改规则，原预期 1 correct）', '5', r'\text{approx. } 5', 0, 'hedged', True, U3),
+    ('T21', '7b only if（12-22 用户改规则，原预期 1 correct）', '7', r'\text{It is }7\text{ mph only if equal times}', 0, 'hedged', True, U3),
+    # 7b 12-22 版：(b) 拒答词、条件词出现就算；(a) 限定词后面紧跟着数才算
+    ('V01', '7b 拒答词：pid 553778 原文', '50', r'\text{Cannot be determined uniquely as stated; requires a dollar–rupee conversion. '
+     r'It would be }50\text{ ps only if “\$” was intended to mean rupees.}', 0, 'hedged', True, U3),
+    ('V02', '7b 拒答词：pid 549663 原文', '133', r'\text{No solution under the literal wording; }133\text{ lb if “increases” is intended to '
+     r'mean “changes/decreases” to }151\text{ lb}', 0, 'hedged', True, U3),
+    ('V03', '7b 拒答词：pid 554395 原文', '7', r'\text{Running speed cannot be uniquely determined; every }r>4\text{ mph is possible. '
+     r'(It is 7 mph only if the two events take equal times.)}', 0, 'hedged', True, U3),
+    ('V04', '7b 拒答词：没有数', '3', r'\text{No solution exists under the given conditions}', 0, 'hedged', False, U3),
+    ('V05', '7b 拒答词：no such', '5000', r'\text{No such capacity exists}', 0, 'hedged', False, U3),
+    ('V06', '7b 拒答词 + 猜的值', '5', r'\text{The answer is not uniquely determined, but likely }5', 0, 'hedged', True, U3),
+    ('V07', '7b 拒答词 + 猜的值', '5', r'\text{Insufficient information; }5\text{ is a guess}', 0, 'hedged', True, U3),
+    ('V08', '7b 限定词和数之间隔货币符号', '5', r'\text{about } \$5', 0, 'hedged', True, U3),
+    ('V09', '7b 限定词后面是 \\frac', '0.5', r'\text{at least } \frac{1}{2}', 0, 'hedged', True, U3),
+    ('V10', '7b 反例：more than 后面不是数', '12', r'12 \text{ more than before}', 1, 'correct', None, U3),
+    ('V11', '7b 反例：under 后面不是数', '20', r'20 \text{ years under the plan}', 1, 'correct', None, U3),
+    ('V12', '7b 反例：over 后面不是数', '5', r'5 \text{ hours over the week}', 1, 'correct', None, U3),
+    ('V13', '7b 已知代价：限定词写在数后面', '15', r'15 \text{ at most}', 1, 'correct', None, U3),
 ]
 
 def show(s, n=60):
