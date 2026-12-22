@@ -49,7 +49,8 @@ TEST_LOG2 = EV / 'test_verifier_strict2.log'
 ERR = EV / 'error_test1'
 OPTIONAL_MD = [Path('data/aplus/step3_sections/lrpilot.md'), Path('data/aplus/step3_sections/incomplete.md'),
                Path('data/aplus/step3_sections/diag96.md'), Path('data/aplus/step3_sections/regrade7b.md'),
-               Path('data/aplus/step3_sections/diag96_passes.md'), Path('data/aplus/step3_sections/strat96.md')]
+               Path('data/aplus/step3_sections/diag96_passes.md'), Path('data/aplus/step3_sections/strat96.md'),
+               Path('data/aplus/step3_sections/strat96_margin.md')]
 PRICE = 5.59                        # 元 / 小时（用户告知，step2_report 第四部分）
 EVAL_SETS = {'锁定题对（测试 200 对 + 开发 40 对，每对 2 道）': 480,
              '这 240 个题组的全部题（测试 1,863 + 开发 461）': 2324}   # docs/PROJECT_STATE.md 切分表
